@@ -18,15 +18,16 @@
   {
     "slug": "pickup-delivery-setup-party-rentals-dfw",
     "title": "Table and Chair Delivery in DFW: Setup and After-Event Collection",
-    "description": "Plan DFW table and chair delivery with a venue access checklist covering entrances, stairs, loading times, optional setup and after-event collection.",
+    "description": "Plan DFW rental delivery, venue access and collection. Learn how included tent setup differs from optional table and chair setup before requesting a quote.",
     "category": "Rental planning",
     "summary": "Confirm the loading entrance, furniture layout and collection window before your event.",
     "bodyFile": "pickup-delivery-setup-party-rentals-dfw.html",
-    "reviewedOn": "2026-11-23",
+    "reviewedOn": "2026-11-30",
     "sources": [
       "https://raysrental.com/quote/",
       "https://raysrental.com/faq/",
-      "https://raysrental.com/inventory/"
+      "https://raysrental.com/inventory/",
+      "https://raysrental.com/tent-rentals/"
     ],
     "rationale": "Updated for delivery-only service under the current booking policy.",
     "intent": "Help hosts coordinate delivery and after-event collection."

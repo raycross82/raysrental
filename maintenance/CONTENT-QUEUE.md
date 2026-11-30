@@ -1,6 +1,6 @@
 # Editorial queue
 
-Updated November 23, 2026. Dates are proposed review weeks, not automatic publication dates.
+Updated November 30, 2026. Dates are proposed review weeks, not automatic publication dates.
 Analytics reads succeeded November 23. Reassess seasonal relevance and customer
 planning needs alongside the available performance evidence. Reassess at every run.
 
@@ -58,3 +58,13 @@ Full build passed with 54 pages, 46 JSON-LD blocks, 93 FAQ answers and 46 sitema
 
 Visual review found shared-header logo/navigation overlap at 1040px. The build now uses the existing expandable menu through 1200px. No menu links or business policies changed.
 Desktop and 390px mobile layouts reviewed; the 1040px expandable menu opens and its quote link works. Full build and regression checks passed again after the navigation correction. No lead form submitted.
+
+## November 30 review
+
+Reconciled pending PR #32 with current main da53143 (live tent pricing/setup release). Production deploy observed: 6b04c5ae407e7ac433e276b7. No HQ changes. Three unpublished drafts remain; Thanksgiving has passed, so that guide is evergreen reference content for a future season, not an urgent 2026 promotion. Office holiday content is the seasonal priority.
+
+Read the successful November 29 keyword handoff and used only Rays findings. Verified its Waxahachie contradiction directly: the page advertised tents while saying “no tents.” Corrected the existing paragraph instead of creating another city page. Expanded the delivery guide with tent-versus-furniture setup, layout, site-access and venue-approval questions. Business claims follow current pricing.json and live quote terms. Competitor research informed questions only; no competitor price or capacity is asserted as Rays policy.
+
+Search Console query/page reads succeeded for October 30–November 26 and October 2–29, equal complete 28-day periods. GA4 landing-page read succeeded. Demand samples for tent/city combinations are small; no causal ranking or lead claims. Private analytics remain outside the repository. Competitor watch had no readable latest result; the Sunday report supplied reusable competitor context. Qualified bookings were not verified from landing-page sessions.
+
+Publication still requires Ray's approval of the new source version. Preserve PR #23 and PR #34 independently. No new subscription or business-policy change.
