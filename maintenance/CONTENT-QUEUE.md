@@ -1,7 +1,7 @@
 # Editorial queue
 
-Updated November 30, 2026. Dates are proposed review weeks, not automatic publication dates.
-Analytics reads succeeded November 23. Reassess seasonal relevance and customer
+Updated December 7, 2026. Dates are proposed review weeks, not automatic publication dates.
+Analytics reads succeeded December 7. Reassess seasonal relevance and customer
 planning needs alongside the available performance evidence. Reassess at every run.
 
 | Review week | Contribution | Purpose and evidence needed | State |
@@ -68,3 +68,15 @@ Read the successful November 29 keyword handoff and used only Rays findings. Ver
 Search Console query/page reads succeeded for October 30–November 26 and October 2–29, equal complete 28-day periods. GA4 landing-page read succeeded. Demand samples for tent/city combinations are small; no causal ranking or lead claims. Private analytics remain outside the repository. Competitor watch had no readable latest result; the Sunday report supplied reusable competitor context. Qualified bookings were not verified from landing-page sessions.
 
 Publication still requires Ray's approval of the new source version. Preserve PR #23 and PR #34 independently. No new subscription or business-policy change.
+
+## December 7 review
+
+Main da53143 and production deploy 6b04c5ae407e7ac433e276b7 unchanged. PR #32 remains pending with three drafts. PR #37 is independent HQ work; do not incorporate it. PRs #23 and #34 remain separate.
+
+The December 6 keyword handoff was accessible but truncated before detailed Rays analysis. Its Irving recommendation was checked with fresh scoped Search Console data for November 6–December 3 versus October 9–November 5. Corporate-event searches appear, but small samples do not support causal ranking conclusions. The scoped GA4 landing-page/event query returned no rows; the handoff's Irving conversion claim is not independently verified. Do not interpret that as zero inquiries. Competitor watch has no readable latest result; a bounded first-party FAQ review supplied planning questions only.
+
+Refreshed the office holiday guide with a quantity/access/approval checklist, clearly separating an equipment estimate from final booking confirmation. Added relevant Irving and delivery-guide links. No new article, business policy, procurement promise or invented customer experience. The December New Year's proposal stays deferred while three drafts await approval. Thanksgiving remains future-season reference material.
+
+Private analytics and customer records are excluded. Publication requires approval of this new version. No subscriptions purchased.
+
+Full build passed: 58 pages, 50 JSON-LD blocks, 94 FAQ answers and 50 sitemap targets. Form recovery, tent quotes, pricing, phone, links and preview tracking isolation passed. Editorial generation is repeatable. No live forms submitted.
