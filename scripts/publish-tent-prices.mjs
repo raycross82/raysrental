@@ -148,3 +148,115 @@ edit('event-rentals/index.html', html => html.replaceAll(
   'Delivery and setup are priced by your location anywhere in the metroplex',
   'Tent setup is included. Delivery and optional furniture setup are priced by location anywhere in the metroplex'
 ));
+
+
+// Add the approved illustrative WebP photos without changing the catalog rates,
+// quantity controls, canonical routes, forms, or the existing footprint diagrams.
+const photoRoot = '/assets/img/tent-products/';
+const photoUrl = (t, variant) => photoRoot + 'rays-rentals-' + t.key + '-' + variant + '-party-tent.webp';
+const photoAlt = (t, variant) => 'Illustrative white ' + t.key.replace('x', ' by ') + ' foot party tent ' +
+  (variant === 'open' ? 'with open sides, tables and chairs on a lawn' :
+    'with sidewall panels, an open entrance, and tables and chairs on a lawn');
+const photo = (t, variant, cls = '') => '<img' + (cls ? ' class="' + cls + '"' : '') +
+  ' src="' + photoUrl(t, variant) + '" alt="' + photoAlt(t, variant) +
+  '" width="960" height="720" loading="lazy" decoding="async">';
+const illustrative = 'AI-generated example setup. Tables, chairs and decor are not included in the tent-only price.';
+const sidewallNote = 'Ask about solid or windowed sidewalls, availability and any additional charge before booking. Tent style and setup are confirmed for your event.';
+const imageSchema = t => ['open','sidewalls'].map(variant => ({
+  '@type':'ImageObject', contentUrl:root + photoUrl(t, variant),
+  width:960, height:720, caption:photoAlt(t, variant) + '. AI-generated example.'
+}));
+function insertPhotoAt(html, anchor, replacement, context) {
+  assert.equal(html.split(anchor).length, 2, 'Missing or ambiguous photo location: ' + context);
+  return html.replace(anchor, replacement);
+}
+for (const t of tents) for (const variant of ['open','sidewalls']) {
+  const data = readFileSync(join('out', photoUrl(t, variant).slice(1)));
+  assert(data.subarray(0,4).toString() === 'RIFF' && data.subarray(8,12).toString() === 'WEBP',
+    'Invalid or missing WebP: ' + photoUrl(t, variant));
+  assert(data.length < 200000, 'Tent photo too large: ' + photoUrl(t, variant));
+}
+
+for (const page of ['index.html','inventory/index.html']) {
+  edit(page, html => {
+    for (const t of tents) {
+      const anchor = '<article class="card rr-tent-card">\n  <h3><a href="' + t.url + '">';
+      const next = '<article class="card rr-tent-card">\n  ' + photo(t, 'open') + '\n  <h3><a href="' + t.url + '">';
+      html = insertPhotoAt(html, anchor, next, page + ' ' + t.key);
+      const priceLine = '<p class="price">$' + t.rate + ' <small>with tent setup</small></p>';
+      html = insertPhotoAt(html, priceLine, priceLine + '\n  <p class="desc"><small>Illustrative setup. <a href="' +
+        t.url + '#tent-photos">See open and sidewall examples</a>.</small></p>', page + ' price ' + t.key);
+    }
+    if (page === 'inventory/index.html') html = withSchema(html, node => {
+      if (node['@type'] !== 'ItemList') return;
+      for (const entry of node.itemListElement) {
+        const t = tents.find(x => entry.item?.['@id'] === root + x.url + '#service');
+        if (t) entry.item.image = imageSchema(t);
+      }
+    });
+    return html;
+  });
+}
+
+edit('quote/index.html', html => {
+  for (const t of tents) {
+    const anchor = '<div class="qty-row">\n  <div class="info" style="flex:1"><b>' + t.size + ' ft Party Tent</b>';
+    html = insertPhotoAt(html, anchor, '<div class="qty-row">\n  ' + photo(t, 'open', 'thumb') +
+      '\n  <div class="info" style="flex:1"><b>' + t.size + ' ft Party Tent</b>', 'quote ' + t.key);
+  }
+  const heading = '<h3 id="rental-tents">Party tents</h3>';
+  return insertPhotoAt(html, heading, heading + '\n<p class="legend-sub">Illustrative tent images. <a href="/tent-rentals/#sidewalls">Ask about sidewall options</a>.</p>', 'quote heading');
+});
+
+edit('tent-rentals/index.html', html => {
+  for (const t of tents) {
+    const re = new RegExp('<div class="tent-mini" aria-hidden="true"><span style="[^"]+"></span></div><h3><a class="text-link" href="' + t.url + '">', 'g');
+    assert.equal([...html.matchAll(re)].length, 1, 'Missing hub photo anchor: ' + t.key);
+    html = html.replace(re, () => photo(t,'open','rr-tent-option-photo') + '<h3><a class="text-link" href="' + t.url + '">');
+  }
+  const anchor = '<section class="tent-soft"><div class="container tent-guides"><div><h2>What goes under your tent?</h2>';
+  const cards = tents.map(t => '<article class="tent-option">' + photo(t,'sidewalls','rr-tent-option-photo') +
+    '<h3><a class="text-link" href="' + t.url + '#tent-photos">' + t.size +
+    ' ft tent with sidewalls</a></h3><p>Illustrative configuration. Request this option with your quote.</p></article>').join('');
+  const section = '<section id="sidewalls"><div class="container"><h2>Party tents with sidewalls</h2><p class="tent-deck">' +
+    sidewallNote + ' ' + illustrative + '</p><div class="tent-options">' + cards +
+    '</div><p class="tent-small"><a class="btn btn-outline" href="#tent-quote">Request a sidewall quote</a></p></div></section>';
+  html = insertPhotoAt(html, anchor, section + anchor, 'hub sidewall gallery');
+  return withSchema(html, node => {
+    if (node['@type'] === 'Service') node.image = tents.flatMap(imageSchema);
+  });
+});
+
+for (const t of tents) {
+  edit(t.url.slice(1) + 'index.html', html => {
+    const anchor = '</figure></div></div></section><section><div class="container tent-guides">';
+    const figure = (variant, title) => '<figure class="card rr-tent-example">' + photo(t,variant) +
+      '<figcaption><strong>' + title + '</strong><p class="desc">' +
+      (variant === 'open' ? 'Open-sided configuration for an outdoor event.' :
+        'Sidewall configuration with an open entrance. Ask which panels are available.') +
+      '</p></figcaption></figure>';
+    const gallery = '<section id="tent-photos"><div class="container"><h2>' + t.size +
+      ' ft tent setup examples</h2><p class="tent-deck">' + illustrative + '</p><div class="tent-guides rr-tent-gallery">' +
+      figure('open','Open-sided tent') + figure('sidewalls','Tent with sidewalls') +
+      '</div><p class="tent-small">' + sidewallNote +
+      ' <a class="text-link" href="#tent-quote">Request your preferred configuration.</a></p></div></section>';
+    html = insertPhotoAt(html, anchor, '</figure></div></div></section>' + gallery +
+      '<section><div class="container tent-guides">', 'size gallery ' + t.key);
+    return withSchema(html, node => {
+      if (node['@type'] === 'Service') node.image = imageSchema(t);
+    });
+  });
+}
+
+// Confirm all new photos are present and every intended rendered page has its
+// expected local image URLs; existing quote and pricing assertions run next.
+for (const t of tents) {
+  for (const page of ['index.html','inventory/index.html','quote/index.html','tent-rentals/index.html',t.url.slice(1)+'index.html']) {
+    const html = readFileSync(join('out',page),'utf8');
+    assert(html.includes('src="' + photoUrl(t,'open') + '"'), 'Missing open tent photo on ' + page);
+    if (page.startsWith('tent-rentals/')) {
+      assert(html.includes('src="' + photoUrl(t,'sidewalls') + '"'), 'Missing sidewall photo on ' + page);
+    }
+  }
+}
+console.log('Six illustrative WebP tent photos integrated into existing catalog cards, quote thumbnails and tent galleries.');
