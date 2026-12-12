@@ -107,3 +107,14 @@
  .tent-quote .rr-availability-fields { grid-template-columns:minmax(0,1fr); }
 }
 @media (max-width:380px) { .tent-extra-grid { grid-template-columns:minmax(0,1fr); } }
+
+
+/* Product examples: match the existing catalog card aspect ratio, and keep
+   the compact tent comparison layout on narrow screens. */
+.tent-option .rr-tent-option-photo { display:block; width:100%; height:auto; aspect-ratio:4/3; object-fit:cover; border-radius:10px; margin-bottom:15px; }
+.rr-tent-gallery { gap:18px; margin-top:23px; }
+.rr-tent-example { margin:0; min-width:0; border:1px solid var(--line); }
+.rr-tent-example figcaption .desc { margin:6px 0 0; }
+@media (max-width:780px) {
+  .tent-option .rr-tent-option-photo { grid-row:1/4; align-self:center; margin:0; }
+}
