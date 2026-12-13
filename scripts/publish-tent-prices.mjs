@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { SIDEWALL_FIELD, tentPageField, quotePageField, cta } from './sidewall-preference.mjs';
 
 const { tentRates, rates } = JSON.parse(readFileSync('pricing.json', 'utf8'));
 const use = {
@@ -110,7 +111,7 @@ const controls = tents.map(t => `<div class="qty-row">
 edit('quote/index.html', html => {
   const boundary = /(<\/fieldset>\s*<fieldset>\s*<legend>3 &middot; Delivery<\/legend>)/;
   assert(boundary.test(html), 'Missing item section on quote');
-  return html.replace(boundary, match => '<h3 id="rental-tents">Party tents</h3>\n' + controls + '\n' + match)
+  return html.replace(boundary, match => '<h3 id="rental-tents">Party tents</h3>\n' + controls + '\n' + quotePageField() + '\n' + match)
     .replace('We deliver &amp; set up, priced by your location.', 'Delivery is priced by your location. Every tent includes setup.')
     .replace('Delivery and/or setup, priced by your location.', 'Delivery and optional furniture setup are quoted separately.')
     .replace('Delivery and optional setup are quoted separately by location.', 'Tent setup is included in the tent price. Delivery and optional furniture setup are quoted separately.');
@@ -220,7 +221,8 @@ edit('tent-rentals/index.html', html => {
     ' ft tent with sidewalls</a></h3><p>Illustrative configuration. Request this option with your quote.</p></article>').join('');
   const section = '<section id="sidewalls"><div class="container"><h2>Party tents with sidewalls</h2><p class="tent-deck">' +
     sidewallNote + ' ' + illustrative + '</p><div class="tent-options">' + cards +
-    '</div><p class="tent-small"><a class="btn btn-outline" href="#tent-quote">Request a sidewall quote</a></p></div></section>';
+    '</div><p class="tent-small rr-sidewall-ctas">' + cta('Solid sidewalls', 'Request solid sidewalls') + cta('Windowed sidewalls', 'Request windowed sidewalls') +
+    cta('Please recommend an option', 'Not sure? Ask Ray to recommend an option', 'text-link') + '</p></div></section>';
   html = insertPhotoAt(html, anchor, section + anchor, 'hub sidewall gallery');
   return withSchema(html, node => {
     if (node['@type'] === 'Service') node.image = tents.flatMap(imageSchema);
@@ -234,17 +236,30 @@ for (const t of tents) {
       '<figcaption><strong>' + title + '</strong><p class="desc">' +
       (variant === 'open' ? 'Open-sided configuration for an outdoor event.' :
         'Sidewall configuration with an open entrance. Ask which panels are available.') +
+      '</p><p class="rr-sidewall-ctas">' + (variant === 'open' ? cta('Open-sided tent', 'Request an open-sided tent') :
+        cta('Solid sidewalls', 'Request solid sidewalls') + cta('Windowed sidewalls', 'Request windowed sidewalls')) +
       '</p></figcaption></figure>';
     const gallery = '<section id="tent-photos"><div class="container"><h2>' + t.size +
       ' ft tent setup examples</h2><p class="tent-deck">' + illustrative + '</p><div class="tent-guides rr-tent-gallery">' +
       figure('open','Open-sided tent') + figure('sidewalls','Tent with sidewalls') +
       '</div><p class="tent-small">' + sidewallNote +
-      ' <a class="text-link" href="#tent-quote">Request your preferred configuration.</a></p></div></section>';
+      ' ' + cta('Please recommend an option', 'Not sure which? Ask Ray to recommend an option.', 'text-link') + '</p></div></section>';
     html = insertPhotoAt(html, anchor, '</figure></div></div></section>' + gallery +
       '<section><div class="container tent-guides">', 'size gallery ' + t.key);
     return withSchema(html, node => {
       if (node['@type'] === 'Service') node.image = imageSchema(t);
     });
+  });
+}
+
+// Optional sidewall preference beside the tent size, on the hub and every size page. These
+// forms post to the existing "quote" inbox; /quote/ carries the static registration of the
+// same field (added with the tent quantity rows above).
+for (const route of ['/tent-rentals/', ...tents.map(t => t.url)]) {
+  edit(route.slice(1) + 'index.html', html => {
+    const anchor = '</select></div><details class="tent-extras rr-wide" hidden>';
+    assert(!html.includes('name="' + SIDEWALL_FIELD + '"'), 'Sidewall field already present on ' + route);
+    return insertPhotoAt(html, anchor, '</select></div>' + tentPageField() + '<details class="tent-extras rr-wide" hidden>', 'sidewall field ' + route);
   });
 }
 
