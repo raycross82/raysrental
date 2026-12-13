@@ -669,6 +669,47 @@ function overlaps(b,start,end){ return new Date(b.start)<end && new Date(b.end)>
 function activeBookings(){ return S.bookings.filter(b=>b.status!=='Cancelled'); }
 /* confirmed = real money on the books (not just a quote) */
 function confirmedBookings(){ return S.bookings.filter(b=>['Deposit Paid','Paid In Full','Completed'].includes(b.status)); }
+/* ---------------- money definitions (one place, used by every screen) ----------------
+   Confirmed    = Deposit Paid, Paid In Full, Completed   (deposit is in)
+   Deposit Due  = booked but the deposit is not in yet
+   Booked       = Confirmed + Deposit Due
+   Quote and Cancelled are never counted as booked money.
+   A booking belongs to the month its drop-off (start) falls in.
+   Owed         = price minus paid on Booked jobs (never below zero). */
+const MONEY_CONFIRMED=['Deposit Paid','Paid In Full','Completed'];
+function bookedBookings(){ return S.bookings.filter(b=>MONEY_CONFIRMED.includes(b.status)||b.status==='Deposit Due'); }
+function moneyBetween(list,from,to){
+  const r={confirmed:0,pending:0,quotes:0,cancelled:0,collected:0,owedConfirmed:0,owedPending:0,nConfirmed:0,nPending:0};
+  (list||[]).forEach(b=>{
+    const st=new Date(b.start);
+    if(!(st>=from&&st<to)) return;
+    const price=+b.price||0, paid=+b.paid||0, bal=Math.max(0,price-paid);
+    if(MONEY_CONFIRMED.includes(b.status)){ r.confirmed+=price; r.collected+=paid; r.owedConfirmed+=bal; r.nConfirmed++; }
+    else if(b.status==='Deposit Due'){ r.pending+=price; r.collected+=paid; r.owedPending+=bal; r.nPending++; }
+    else if(b.status==='Cancelled') r.cancelled+=price;
+    else r.quotes+=price;
+  });
+  r.booked=r.confirmed+r.pending;
+  r.owed=r.owedConfirmed+r.owedPending;
+  r.nBooked=r.nConfirmed+r.nPending;
+  return r;
+}
+/* things that look wrong on a booking, in plain words (display only, never edits data) */
+function bookingIssues(b,quotesList,now){
+  const out=[], price=+b.price||0, paid=+b.paid||0, st=b.status;
+  const end=new Date(b.end||b.start||''), over=!isNaN(end)&&end<(now||new Date());
+  if(!b.start||isNaN(new Date(b.start))) out.push('No event date');
+  if(st==='Cancelled') return out;
+  if(over&&(st==='Deposit Due'||st==='Deposit Paid'||st==='Quote')) out.push('Event is over but status is '+st);
+  if(price>0&&paid>=price&&(st==='Deposit Due'||st==='Quote')) out.push('Paid in full but status is '+st);
+  else if(price>0&&paid>=price&&st==='Deposit Paid'&&!over) out.push('Paid in full — mark Paid In Full?');
+  if(st==='Completed'&&paid<price) out.push('Completed but only '+fmt$(paid)+' of '+fmt$(price)+' paid');
+  if(paid>price) out.push('Paid is more than the price');
+  const q=(quotesList||[]).find(x=>x.number&&x.number===b.quoteNumber);
+  const qt=q?quoteTotals(q).total:null;
+  if(qt!=null&&Math.abs(qt-price)>0.005) out.push('Price '+fmt$(price)+' but quote '+q.number+' says '+fmt$(qt));
+  return out;
+}
 /* gear is only tied up by paid/deposit jobs; Completed = returned, Quote = not locked in */
 function itemsOut(start,end,excludeId){
   const out={}; S.inventory.forEach(i=>out[i.id]=0);
@@ -889,11 +930,13 @@ function render(){
 /* ---- dashboard ---- */
 function viewDashboard(){
   const now=new Date(), in7=new Date(now.getTime()+7*864e5);
-  const monthStart=new Date(now.getFullYear(),now.getMonth(),1);
-  const monthRev=confirmedBookings().filter(b=>new Date(b.start)>=monthStart&&new Date(b.start)<new Date(now.getFullYear(),now.getMonth()+1,1))
-    .reduce((s,b)=>s+(+b.price||0),0);
-  const owed=confirmedBookings().reduce((s,b)=>s+Math.max(0,(+b.price||0)-(+b.paid||0)),0);
-  const upcoming=confirmedBookings().filter(b=>new Date(b.end)>=now).length;
+  const M=moneyBetween(S.bookings,new Date(now.getFullYear(),now.getMonth(),1),new Date(now.getFullYear(),now.getMonth()+1,1));
+  const monthName=now.toLocaleDateString('en-US',{month:'long'});
+  const A=moneyBetween(S.bookings,new Date(1970,0,1),new Date(9999,0,1));
+  const owed=A.owed;
+  const upcomingList=activeBookings().filter(b=>b.status!=='Quote'&&new Date(b.end)>=now);
+  const upcoming=upcomingList.length;
+  const upConfirmed=upcomingList.filter(b=>MONEY_CONFIRMED.includes(b.status)).length;
   const outToday=itemsOut(now,new Date(now.getTime()+1));
   const outStr=S.inventory.map(i=>outToday[i.id]?`${outToday[i.id]} ${i.id}`:null).filter(Boolean).join(', ')||'Nothing out';
   // schedule events next 7 days
@@ -907,10 +950,10 @@ function viewDashboard(){
   const newLeads=S.leads.filter(l=>l.status==='New'||l.status==='Contacted');
   return `
   <div class="cards">
-    <div class="stat clickable" onclick="go('Money')"><div class="label">Booked this month</div><div class="value">${fmt$(monthRev)}</div>
-      <div class="hint">${now.toLocaleDateString('en-US',{month:'long'})} events only — other months &amp; quotes not counted</div></div>
-    <div class="stat clickable" onclick="go('Money')"><div class="label">Money owed to you</div><div class="value" style="color:${owed?'var(--red)':'var(--green)'}">${fmt$(owed)}</div><div class="hint">See unpaid balances →</div></div>
-    <div class="stat clickable" onclick="go('Bookings')"><div class="label">Upcoming bookings</div><div class="value">${upcoming}</div><div class="hint">View all bookings →</div></div>
+    <div class="stat clickable" onclick="go('Money')"><div class="label">Booked this month</div><div class="value">${fmt$(M.booked)}</div>
+      <div class="hint">${monthName} events: ${fmt$(M.confirmed)} confirmed + ${fmt$(M.pending)} Deposit Due (${M.nBooked} job${M.nBooked===1?'':'s'}). Quotes not counted.</div></div>
+    <div class="stat clickable" onclick="go('Money')"><div class="label">Money owed to you</div><div class="value" style="color:${owed?'var(--red)':'var(--green)'}">${fmt$(owed)}</div><div class="hint">${fmt$(A.owedConfirmed)} on confirmed jobs + ${fmt$(A.owedPending)} on Deposit Due jobs, all dates →</div></div>
+    <div class="stat clickable" onclick="go('Bookings')"><div class="label">Upcoming bookings</div><div class="value">${upcoming}</div><div class="hint">${upConfirmed} confirmed, ${upcoming-upConfirmed} Deposit Due →</div></div>
     <div class="stat clickable" onclick="go('Inventory')"><div class="label">Out right now</div><div class="value" style="font-size:15px;padding-top:8px">${esc(outStr)}</div><div class="hint">Check availability →</div></div>
   </div>
   <div class="panel">
@@ -930,6 +973,7 @@ function viewDashboard(){
         </div>
       </div>`).join('') : '<div class="empty">Nothing scheduled in the next 7 days.</div>'}
   </div>
+  ${dashCheckPanel()}
   ${dashQuotesPanel()}
   <div class="panel">
     <h2>Open leads
@@ -942,6 +986,23 @@ function viewDashboard(){
       <div class="schedule-item clickable" onclick="openLead(${l.id})" title="Tap to open or edit this lead"><div class="when">${l.date?fmtD(l.date):'—'}</div>
       <div style="flex:1"><b>${esc(l.name)}</b> ${leadTag(l.status)}<span class="tap-hint">Edit ›</span><div class="muted">${esc(l.contact||'')} ${esc(l.notes||'')}</div></div></div>`).join('')
       : '<div class="empty">No open leads. Add quote-form and Marketplace inquiries here so nothing slips.</div>'}
+  </div>`;
+}
+
+/* bookings that look wrong, so nothing sits in the wrong status unnoticed */
+function dashCheckPanel(){
+  const now=new Date();
+  const rows=S.bookings.map(b=>({b,why:bookingIssues(b,S.quotes,now)})).filter(x=>x.why.length)
+    .sort((a,c)=>new Date(a.b.start)-new Date(c.b.start));
+  if(!rows.length) return '';
+  return `<div class="panel">
+    <h2>Check these bookings (${rows.length})</h2>
+    <div class="muted" style="margin-bottom:8px">Status, payment, or price looks off. Tap one to fix it.</div>
+    ${rows.slice(0,12).map(x=>`<div class="schedule-item clickable" onclick="openBooking(${x.b.id})" title="Tap to open or edit this booking">
+      <div class="when">${fmtD(x.b.start)}</div>
+      <div style="flex:1"><b>${esc(x.b.customer)}</b> ${statusTag(x.b.status)} <span class="muted">${fmt$(x.b.price)} price · ${fmt$(x.b.paid)} paid</span>
+        <div class="muted">${x.why.map(esc).join(' · ')}</div></div></div>`).join('')}
+    ${rows.length>12?`<div class="muted" style="margin-top:6px">…and ${rows.length-12} more. See All bookings.</div>`:''}
   </div>`;
 }
 
@@ -979,8 +1040,8 @@ function bookingRow(b){
         <td>${fmtDT(b.start)}</td><td>${fmtDT(b.end)}</td>
         <td class="muted">${itemsSummary(b.items)}</td>
         <td>${fmt$(b.price)}</td>
-        <td class="${bal>0?'money-neg':'money-pos'}">${bal>0?fmt$(bal)+' due':'Paid'}</td>
-        <td>${statusTag(b.status)}</td>
+        <td class="${bal>0?'money-neg':'money-pos'}">${bal>0?fmt$(bal)+' due':(bal<0?'Overpaid '+fmt$(-bal):'Paid')}</td>
+        <td>${statusTag(b.status)}${bookingIssues(b,S.quotes).map(w=>`<div class="muted" style="color:var(--red);margin-top:4px">${esc(w)}</div>`).join('')}</td>
         <td style="white-space:nowrap">
           <button class="btn sm ghost" onclick="event.stopPropagation();openBooking(${b.id})">Edit</button>
           <button class="btn sm" onclick="event.stopPropagation();openSend(${b.id})">📤 Send</button>
@@ -1001,18 +1062,16 @@ function viewBookings(){
   const cnt=(shown,all)=>searching?`${shown.length} of ${all.length}`:`${all.length}`;
   // reconciliation bar — every dollar in this list, accounted for
   const now=new Date(), ms=new Date(now.getFullYear(),now.getMonth(),1), nmo=new Date(now.getFullYear(),now.getMonth()+1,1);
-  const conf=confirmedBookings();
-  const p=b=>+b.price||0;
-  const monTot=conf.filter(b=>new Date(b.start)>=ms&&new Date(b.start)<nmo).reduce((s,b)=>s+p(b),0);
-  const futTot=conf.filter(b=>new Date(b.start)>=nmo).reduce((s,b)=>s+p(b),0);
-  const pastTot=conf.filter(b=>new Date(b.start)<ms).reduce((s,b)=>s+p(b),0);
-  const quoteTot=S.bookings.filter(b=>b.status==='Quote').reduce((s,b)=>s+p(b),0);
-  const cancTot=S.bookings.filter(b=>b.status==='Cancelled').reduce((s,b)=>s+p(b),0);
+  const FAR=new Date(9999,0,1), ZERO=new Date(1970,0,1);
+  const mT=moneyBetween(S.bookings,ms,nmo), fT=moneyBetween(S.bookings,nmo,FAR), pT=moneyBetween(S.bookings,ZERO,ms);
+  const line=(label,m)=>`${label}: <b>${fmt$(m.booked)}</b> (${fmt$(m.confirmed)} confirmed + ${fmt$(m.pending)} Deposit Due)`;
+  const quoteTot=mT.quotes+fT.quotes+pT.quotes;
+  const cancTot=mT.cancelled+fT.cancelled+pT.cancelled;
   const monName=now.toLocaleDateString('en-US',{month:'short'});
-  const recon=`<div class="muted" style="margin-bottom:10px;line-height:1.7"><b>Where every dollar sits:</b> `+
-    `${fmt$(monTot)} this month (${monName}, matches dashboard) · ${fmt$(futTot)} future months · ${fmt$(pastTot)} earlier months`+
-    ` &nbsp;=&nbsp; <b>${fmt$(monTot+futTot+pastTot)} confirmed total</b>`+
-    (quoteTot?` &nbsp;·&nbsp; plus ${fmt$(quoteTot)} in quotes (not counted until deposit)`:'')+
+  const recon=`<div class="muted" style="margin-bottom:10px;line-height:1.7"><b>Where every dollar sits:</b><br>`+
+    `${line('This month ('+monName+', matches dashboard &amp; calendar)',mT)}<br>${line('Later months',fT)}<br>${line('Earlier months',pT)}<br>`+
+    `<b>${fmt$(mT.booked+fT.booked+pT.booked)} booked in total</b> (${fmt$(mT.confirmed+fT.confirmed+pT.confirmed)} confirmed + ${fmt$(mT.pending+fT.pending+pT.pending)} Deposit Due)`+
+    (quoteTot?` &nbsp;·&nbsp; plus ${fmt$(quoteTot)} in quotes (not counted until a booking exists)`:'')+
     (cancTot?` &nbsp;·&nbsp; ${fmt$(cancTot)} cancelled (never counted)`:'')+`</div>`;
   return `
   <div class="panel">
@@ -1053,7 +1112,7 @@ function dayLoad(y,mo,d){
   activeBookings().forEach(b=>{
     if(!overlaps(b,s,e)) return;
     list.push(b);
-    if(new Date(b.start)>=s&&new Date(b.start)<e) revenue+=(+b.price||0);
+    if(new Date(b.start)>=s&&new Date(b.start)<e&&(MONEY_CONFIRMED.includes(b.status)||b.status==='Deposit Due')) revenue+=(+b.price||0);
   });
   /* worst-case utilisation across item types */
   let pct=0, over=false;
@@ -1069,14 +1128,17 @@ function viewCalendar(){
   const first=new Date(y,mo,1), startDow=first.getDay(), days=new Date(y,mo+1,0).getDate();
   const today=new Date(); today.setHours(0,0,0,0);
   // month summary
-  let mBookings=0,mRev=0,busiest={d:null,n:0};
+  let mBookings=0,busiest={d:null,n:0};
   for(let d=1;d<=days;d++){
     const L=dayLoad(y,mo,d);
     const starts=activeBookings().filter(b=>{const st=new Date(b.start);return st>=new Date(y,mo,d)&&st<new Date(y,mo,d+1);});
-    mBookings+=starts.length; mRev+=L.revenue;
+    mBookings+=starts.length;
     if(L.list.length>busiest.n) busiest={d,n:L.list.length};
   }
-  if(calAgenda) return viewAgenda(y,mo,mBookings,mRev,busiest,days);
+  /* same math as the dashboard, so the two always agree */
+  const M=moneyBetween(S.bookings,new Date(y,mo,1),new Date(y,mo+1,1));
+  const mRev=M.booked;
+  if(calAgenda) return viewAgenda(y,mo,mBookings,M,busiest,days);
   const dows=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
   let cells='';
   for(let i=0;i<startDow;i++) cells+=`<div class="cal-cell other"></div>`;
@@ -1111,7 +1173,9 @@ function viewCalendar(){
     </div>
     <div class="cal-sum">
       <div><span>Bookings</span><b>${mBookings}</b></div>
-      <div><span>Booked revenue</span><b>${fmt$(mRev)}</b></div>
+      <div><span>Booked</span><b>${fmt$(M.booked)}</b></div>
+      <div><span>Confirmed</span><b>${fmt$(M.confirmed)}</b></div>
+      <div><span>Deposit Due</span><b>${fmt$(M.pending)}</b></div>
       <div><span>Busiest day</span><b>${busiest.d?calMonth.toLocaleDateString('en-US',{month:'short'})+' '+busiest.d+' ('+busiest.n+')':'—'}</b></div>
     </div>
     <div class="cal-grid">${dows}${cells}</div>
@@ -1123,9 +1187,10 @@ function viewCalendar(){
       <span class="lg">T=tables · C=chairs · Co=coolers · Sp=speaker</span>
     </div>
     <div class="muted" style="margin-top:8px">Tap any day to see what's booked and what's still free. Tap a name to open that booking.</div>
+    <div class="muted" style="margin-top:6px">Booked = Confirmed (deposit paid or better) + Deposit Due. Quotes and cancelled jobs are not counted. Dollar amounts on a day are jobs that start that day.</div>
   </div>`;
 }
-function viewAgenda(y,mo,mBookings,mRev,busiest,days){
+function viewAgenda(y,mo,mBookings,M,busiest,days){
   const rows=[];
   for(let d=1;d<=days;d++){
     const L=dayLoad(y,mo,d);
@@ -1148,9 +1213,12 @@ function viewAgenda(y,mo,mBookings,mRev,busiest,days){
     </div>
     <div class="cal-sum">
       <div><span>Bookings</span><b>${mBookings}</b></div>
-      <div><span>Booked revenue</span><b>${fmt$(mRev)}</b></div>
+      <div><span>Booked</span><b>${fmt$(M.booked)}</b></div>
+      <div><span>Confirmed</span><b>${fmt$(M.confirmed)}</b></div>
+      <div><span>Deposit Due</span><b>${fmt$(M.pending)}</b></div>
       <div><span>Busiest day</span><b>${busiest.d?calMonth.toLocaleDateString('en-US',{month:'short'})+' '+busiest.d+' ('+busiest.n+')':'—'}</b></div>
     </div>
+    <div class="muted" style="margin-bottom:8px">Booked = Confirmed + Deposit Due. Quotes and cancelled jobs are not counted.</div>
     ${rows.join('')||'<div class="empty">Nothing booked this month.</div>'}
   </div>`;
 }
@@ -1247,48 +1315,48 @@ function checkDate(){
 /* ---- money ---- */
 function viewMoney(){
   const now=new Date(), yStart=new Date(now.getFullYear(),0,1);
-  const bks=confirmedBookings(); // money math only counts deposit-paid, paid, or completed jobs — not quotes
-  const collected=bks.reduce((s,b)=>s+(+b.paid||0),0);
-  const booked=bks.reduce((s,b)=>s+(+b.price||0),0);
-  const owed=Math.max(0,booked-collected);
-  const ytd=bks.filter(b=>new Date(b.start)>=yStart).reduce((s,b)=>s+(+b.paid||0),0);
-  // by month
+  const bks=bookedBookings(); // confirmed + Deposit Due. Quotes and cancelled are never counted.
+  const A=moneyBetween(S.bookings,new Date(1970,0,1),new Date(9999,0,1));
+  const Y=moneyBetween(S.bookings,yStart,new Date(9999,0,1));
+  // by month (by event start date)
   const byMonth={};
-  bks.forEach(b=>{const d=new Date(b.start), k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-    byMonth[k]=(byMonth[k]||0)+(+b.price||0);});
+  bks.forEach(b=>{const d=new Date(b.start); if(isNaN(d)) return; const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    const m=byMonth[k]||(byMonth[k]={confirmed:0,pending:0});
+    if(b.status==='Deposit Due') m.pending+=(+b.price||0); else m.confirmed+=(+b.price||0);});
   const months=Object.keys(byMonth).sort().reverse();
-  const unpaid=bks.filter(b=>(+b.price||0)-(+b.paid||0)>0);
+  const unpaid=bks.filter(b=>(+b.price||0)-(+b.paid||0)>0).sort((a,c)=>new Date(a.start)-new Date(c.start));
   return `
   <div class="cards">
-    <div class="stat"><div class="label">Collected (all time)</div><div class="value money-pos">${fmt$(collected)}</div></div>
-    <div class="stat"><div class="label">Collected ${now.getFullYear()}</div><div class="value">${fmt$(ytd)}</div></div>
-    <div class="stat"><div class="label">Total booked value</div><div class="value">${fmt$(booked)}</div></div>
-    <div class="stat"><div class="label">Outstanding</div><div class="value ${owed>0?'money-neg':'money-pos'}">${fmt$(owed)}</div></div>
+    <div class="stat"><div class="label">Collected (all time)</div><div class="value money-pos">${fmt$(A.collected)}</div><div class="hint">Money received on booked jobs</div></div>
+    <div class="stat"><div class="label">Collected ${now.getFullYear()}</div><div class="value">${fmt$(Y.collected)}</div><div class="hint">Jobs that start in ${now.getFullYear()}</div></div>
+    <div class="stat"><div class="label">Total booked value</div><div class="value">${fmt$(A.booked)}</div><div class="hint">${fmt$(A.confirmed)} confirmed + ${fmt$(A.pending)} Deposit Due</div></div>
+    <div class="stat"><div class="label">Outstanding</div><div class="value ${A.owed>0?'money-neg':'money-pos'}">${fmt$(A.owed)}</div><div class="hint">${fmt$(A.owedConfirmed)} confirmed jobs + ${fmt$(A.owedPending)} Deposit Due jobs</div></div>
   </div>
   <div class="panel">
     <h2>Unpaid balances</h2>
-    ${unpaid.length? `<table><tr><th>Customer</th><th>Event</th><th>Price</th><th>Paid</th><th>Balance due</th><th></th></tr>`+
-      unpaid.map(b=>`<tr class="clickable" onclick="openBooking(${b.id})" title="Tap to record a payment"><td><b>${esc(b.customer)}</b></td><td>${fmtD(b.start)}</td><td>${fmt$(b.price)}</td><td>${fmt$(b.paid)}</td>
+    ${unpaid.length? `<table><tr><th>Customer</th><th>Event</th><th>Status</th><th>Price</th><th>Paid</th><th>Balance due</th><th></th></tr>`+
+      unpaid.map(b=>`<tr class="clickable" onclick="openBooking(${b.id})" title="Tap to record a payment"><td><b>${esc(b.customer)}</b></td><td>${fmtD(b.start)}</td><td>${statusTag(b.status)}</td><td>${fmt$(b.price)}</td><td>${fmt$(b.paid)}</td>
       <td class="money-neg">${fmt$((+b.price||0)-(+b.paid||0))}</td>
       <td><button class="btn sm ghost" onclick="event.stopPropagation();openBooking(${b.id})">Update</button></td></tr>`).join('')+'</table>'
     : '<div class="empty">Everyone\'s paid up. 🎉</div>'}
   </div>
   <div class="panel">
     <h2>Revenue by month</h2>
-    <table><tr><th>Month</th><th>Booked</th></tr>
-    ${months.map(k=>{const [yy,mm]=k.split('-');const nm=new Date(+yy,+mm-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
-      return `<tr class="clickable" onclick="showMonth('${k}')" title="Tap to see this month on the calendar"><td>${nm}</td><td>${fmt$(byMonth[k])}</td></tr>`;}).join('')||'<tr><td colspan="2" class="empty">No data yet.</td></tr>'}
+    <table><tr><th>Month</th><th>Confirmed</th><th>Deposit Due</th><th>Booked</th></tr>
+    ${months.map(k=>{const [yy,mm]=k.split('-');const nm=new Date(+yy,+mm-1,1).toLocaleDateString('en-US',{month:'long',year:'numeric'});const m=byMonth[k];
+      return `<tr class="clickable" onclick="showMonth('${k}')" title="Tap to see this month on the calendar"><td>${nm}</td><td>${fmt$(m.confirmed)}</td><td>${fmt$(m.pending)}</td><td><b>${fmt$(m.confirmed+m.pending)}</b></td></tr>`;}).join('')||'<tr><td colspan="4" class="empty">No data yet.</td></tr>'}
     </table>
+    <div class="muted" style="margin-top:8px">Booked = Confirmed (deposit paid or better) + Deposit Due, counted in the month the job starts. Quotes and cancelled jobs are not counted.</div>
   </div>`;
 }
 
 /* ---- customers ---- */
 function viewCustomers(){
   const map={};
-  confirmedBookings().forEach(b=>{
+  bookedBookings().forEach(b=>{
     const k=b.customer.trim().toLowerCase();
     if(!map[k]) map[k]={name:b.customer, phone:b.phone, n:0, total:0, last:b.start};
-    map[k].n++; map[k].total+=(+b.paid||0); // total spent = money actually collected
+    map[k].n++; map[k].total+=(+b.paid||0); // total spent = money actually collected on booked jobs
     if(new Date(b.start)>new Date(map[k].last)) {map[k].last=b.start; if(b.phone) map[k].phone=b.phone;}
   });
   const list=Object.values(map).sort((a,b)=>b.total-a.total);
