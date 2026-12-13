@@ -56,3 +56,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,
 .rr-local-tents { margin:22px 0 0; line-height:1.9; }
 #rental-tents { margin:26px 0 10px; scroll-margin-top:84px; }
 .tent-hero .tent-rate strong { color:#f0c77f; font-size:1.45rem; }
+
+/* /quote/ optional tent sidewall preference, under the party tent rows. */
+.rr-sidewall-field { margin-top:12px; }
+.rr-sidewall-field .legend-sub { margin:6px 0 0; font-size:.88rem; }

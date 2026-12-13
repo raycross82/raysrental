@@ -111,6 +111,9 @@
     var msg="Hi Ray, I'd like to rent "+items+" - "+total.text+"/day"+(total.delivery?" plus delivery":"")+".";
     var date=field('date'),when=prettyDate(date&&date.value);
     if(when)msg+=" My event is on "+when+".";
+    // Optional tent sidewall preference; only the select's own options are accepted.
+    var sw=field('sidewallPreference'),pref=sw&&sw.options&&sw.selectedIndex>0?String(sw.value||'').trim():'';
+    if(pref)msg+=" Sidewall preference: "+pref+".";
     return msg;
   }
 

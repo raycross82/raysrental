@@ -118,3 +118,12 @@
 @media (max-width:780px) {
   .tent-option .rr-tent-option-photo { grid-row:1/4; align-self:center; margin:0; }
 }
+
+/* Sidewall preference CTAs: one choice per button, wrapping instead of overflowing on phones. */
+.rr-sidewall-ctas { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; }
+.rr-tent-example .rr-sidewall-ctas { margin:12px 0 0; }
+.rr-sidewall-ctas .btn { padding:11px 18px; font-size:.95rem; text-align:center; max-width:100%; }
+.rr-sidewall-ctas .text-link, .tent-small .text-link[data-sidewall] { text-decoration:underline; }
+.rr-sidewall-ctas a:focus-visible { outline:3px solid #75a3da; outline-offset:3px; }
+.tent-quote .rr-sidewall-field select:focus-visible { outline:3px solid #a7c7ed; outline-offset:2px; border-color:var(--blue); }
+@media (max-width:480px) { .rr-sidewall-ctas .btn { flex:1 1 100%; } }
