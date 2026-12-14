@@ -1,7 +1,7 @@
 # Editorial queue
 
-Updated December 7, 2026. Dates are proposed review weeks, not automatic publication dates.
-Analytics reads succeeded December 7. Reassess seasonal relevance and customer
+Updated December 14, 2026. Dates are proposed review weeks, not automatic publication dates.
+Last successful analytics reads: December 7; December 14 unavailable. Reassess seasonal relevance and customer
 planning needs alongside the available performance evidence. Reassess at every run.
 
 | Review week | Contribution | Purpose and evidence needed | State |
@@ -80,3 +80,13 @@ Refreshed the office holiday guide with a quantity/access/approval checklist, cl
 Private analytics and customer records are excluded. Publication requires approval of this new version. No subscriptions purchased.
 
 Full build passed: 58 pages, 50 JSON-LD blocks, 94 FAQ answers and 50 sitemap targets. Form recovery, tent quotes, pricing, phone, links and preview tracking isolation passed. Editorial generation is repeatable. No live forms submitted.
+
+## December 14 review — validation blocked
+
+Main advanced to efd91f0 with tent images and sidewall preferences; marketing production deploy 6b1e2bff42d0e184c09edb21 is ready. PR #32 still contains three unpublished guides. PRs #23, #34 and #37 remain independent.
+
+Refreshed the existing delivery guide with a sidewall request checklist: preference versus confirmed configuration, coverage and entrance details, illustrative images versus included equipment, and itemized quote questions. No new draft, sidewall price, availability promise or business policy. Evidence: current /tent-rentals/ and /quote/; first-party customer FAQ at https://www.yazminspartyrentals.com/items/tent_window_sidewalls/ supports the coverage-question intent, not Rays prices or capabilities. Existing competitor watch December 13 findings reused; no repeated price comparison added.
+
+December 13 keyword handoff was accessible but truncated during Rays findings; tent inquiry opportunity is a hypothesis, not measured uplift. Windsor connector/field reads did not return usable results; analytics unavailable. The intended comparison is November 13–December 10 versus October 16–November 12. No metrics or customer records added.
+
+A fresh clone and attempted main integration exposed a netlify.toml merge conflict. The workspace then went offline with HTTP 502; the attempted merge remained local and was not pushed. This content-only checkpoint preserves the remote branch without claiming it incorporates current main. Before release: reconcile current main including sidewall regression checks, run the full build and regression suite, inspect desktop/mobile and verify current preview indexing/tracking isolation. Prior December 7 test results do not validate this version. Live homepage, quote, tent and blog text were retrieved; sitemap could not be retrieved through the web tool. No lead forms submitted, production changes or purchases. HOLD release pending integration and validation.
