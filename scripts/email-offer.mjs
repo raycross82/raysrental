@@ -5,13 +5,13 @@ const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT)
 const template = readFileSync('email-offer.html','utf8');
 const permission = 'Email me Ray’s Rentals newsletters, promotions and event reminders.';
 const skip = new Set(['review/','tap/','thank-you/','agreement/','availability-requested/']);
-const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=4">
-<script src="/assets/js/email-offer.js?v=4" defer></script>`;
+const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=5">
+<script src="/assets/js/email-offer.js?v=5" defer></script>`;
 const bar = `<div id="rr-saving-bar" hidden>
   <button type="button" class="rr-launch" data-rr-open aria-haspopup="dialog" aria-controls="rr-deal">
     <svg class="rr-tag" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6zM9 15l6-6"/><circle cx="9" cy="9" r=".55"/><circle cx="15" cy="15" r=".55"/></svg>
     <svg class="rr-check" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
-    <span id="rr-saving-message">Save 10% on your rental<span class="rr-wide-text"> with email signup</span></span>
+    <span id="rr-saving-message">Save 10% on your first rental<span class="rr-wide-text"> with email signup</span></span>
     <span class="rr-bar-action"><span id="rr-saving-action">Get code</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
   </button>
   <button type="button" id="rr-hide-offer" class="rr-hide-bar" aria-label="Dismiss savings banner">
@@ -20,6 +20,7 @@ const bar = `<div id="rr-saving-bar" hidden>
 </div>`;
 const links = `<div class="rr-offer-links">
   <button type="button" id="rr-footer-open" class="rr-offer-link" data-rr-open hidden>Get 10% off</button>
+  <a href="/newsletter/">Newsletter</a>
   <a href="/email-preferences/">Email preferences &amp; unsubscribe</a>
 </div>`;
 const quoteRow = `<div class="sline" id="rr-quote-saving" hidden><span>Email offer · 10% off</span><span id="rr-quote-discount"></span></div>`;
@@ -30,12 +31,17 @@ const entry = `<div id="rr-promo-entry" hidden>
       <input id="rr-code" placeholder="Enter your code" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="rr-code-status">
       <button type="button" id="rr-use-code">Apply</button>
     </div>
-    <button type="button" class="rr-quote-save" id="rr-quote-prompt" data-rr-open hidden>Email me a 10% code</button>
+    <button type="button" class="rr-quote-save" id="rr-quote-prompt" data-rr-open hidden>Get 10% off my first rental</button>
   </div>
   <p id="rr-code-status" role="status" aria-live="polite"></p>
   <button type="button" id="rr-remove-code" hidden>Remove code</button>
 </div>`;
 const demoCode='Rays10';
+const receipt = `<div class="rr-sample-mail" id="rr-receipt" hidden>
+  <p>First rental · 10% off</p>
+  <span id="rr-demo-code"></span>
+  <button id="rr-copy-code" type="button">Copy code</button>
+</div>`;
 const sampleMail = `<div class="rr-sample-mail">
   <p>Sample email · Ray’s Rentals</p>
   <strong>Here’s your 10% code</strong>
@@ -48,6 +54,23 @@ function previewForm(html, id) {
   return html.replace('id="'+id+'"','id="'+id+'" data-rr-preview')
     .replace('<p class="rr-email-error"', '<p class="rr-preview-note">Preview only. No email will be sent or saved.</p>\n        <p class="rr-email-error"');
 }
+// Reuse the site's current navigation, analytics, footer and mobile call bar.
+const base = readFileSync('out/seating-calculator/index.html','utf8');
+const pageTitle='DFW Party Rental Newsletter &amp; 10% Off | Ray’s Rentals';
+const description='Join the Ray’s Rentals newsletter for Dallas–Fort Worth party planning tips, rental offers and 10% off your first rental. Get your code at signup.';
+const title=base.match(/<title>([^<]+)<\/title>/)[1];
+const intro=base.match(/<meta name="description" content="([^"]+)"/)[1];
+const sharedHead=base.slice(0,base.indexOf('<style>')).replaceAll(title,pageTitle).replaceAll(intro,description)
+  .replaceAll('/seating-calculator/','/newsletter/').replace('/assets/img/hero.webp','/assets/img/hero-3.webp');
+const nav=base.slice(base.indexOf('</head>'),base.indexOf('<main>'));
+const footer=base.slice(base.indexOf('<footer'),base.indexOf('<script>',base.indexOf('</footer>')));
+assert(sharedHead.includes('https://raysrental.com/newsletter/') && nav.includes('class="site-header"') && footer.includes('class="callbar"'));
+const newsletter=sharedHead+readFileSync('newsletter.html','utf8').replace('{{header}}',nav)+footer+'</body></html>';
+mkdirSync('out/newsletter',{recursive:true});
+writeFileSync('out/newsletter/index.html',newsletter);
+const map=readFileSync('out/sitemap.xml','utf8').replace('</urlset>','<url><loc>https://raysrental.com/newsletter/</loc></url>\n</urlset>');
+writeFileSync('out/sitemap.xml',map);
+
 let count = 0;
 for (const file of readdirSync('out',{recursive:true})) {
   if (!file.endsWith('index.html')) continue;
@@ -69,7 +92,7 @@ for (const file of readdirSync('out',{recursive:true})) {
   }
   const isQuote = page === 'quote/';
   const popup = previewForm(template,'rr-join').replace('{{permission}}',permission)
-    .replace('{{source}}','/'+page).replace('{{previewEmail}}',preview ? sampleMail : '')
+    .replace('{{source}}','/'+page).replace('{{previewEmail}}',preview ? sampleMail : receipt)
     .replace('{{next}}',isQuote ? 'Enter my code' : 'Build my quote');
   html = html.replace('</head>',assets+'\n</head>')
     .replace('</header>',bar+'\n</header>')

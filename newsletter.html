@@ -1,0 +1,57 @@
+<style>
+#rr-news {background:white;color:#101e3c;font-family:Mulish,system-ui,sans-serif}
+#rr-news .news-hero {padding:0;background:#0f1c3b;isolation:isolate;position:relative;overflow:hidden;color:#fff}
+#rr-news .news-hero img,#rr-news .news-hero::after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:65% 49%;z-index:-2}
+#rr-news .news-hero::after{content:"";z-index:-1;background:linear-gradient(95deg,#0c1a45fa 0%,#192887ed 37%,#5020a772 66%,#1e0e3922 95%)}
+#rr-news .news-hero .container {padding-block:clamp(38px,6vw,82px)}
+#rr-news .news-mark{color:#fddd85;font-weight:800;letter-spacing:.13em;text-transform:uppercase;font-size:.83rem;margin:0 0 18px}
+#rr-news h1,#rr-news h2 {font:800 clamp(39px,5.5vw,68px)/1.04 Mulish,system-ui,sans-serif;text-transform:none;color:inherit;letter-spacing:-.044em;margin:0;text-align:left}
+#rr-news h1 strong {color:#ffe381;display:block}
+#rr-news .news-copy {max-width:475px;color:white;font-size:1.13rem;line-height:1.52;margin:18px 0 22px}
+#rr-news .news-join{font:800 17px/1.3 Mulish,system-ui,sans-serif;border:0;cursor:pointer;padding:16px 24px;border-radius:14px;color:#10194e;background:#ffe169;box-shadow:0 3px 16px #0a124e52}
+#rr-news .news-join:hover{background:#fff4b4}
+#rr-news .news-join:focus-visible{outline:3px solid white;outline-offset:5px}
+#rr-news small{display:block;font-size:14px;line-height:1.5;color:#f2f6ff;margin-top:14px;max-width:485px}
+#rr-news .news-guide{max-width:820px;margin:auto;padding:clamp(35px,5vw,62px) 22px}
+#rr-news .news-guide .news-mark{color:#5930b4;margin-bottom:12px}
+#rr-news h2{font-size:clamp(28px,3.75vw,40px);line-height:1.13}
+#rr-news .news-guide p:not(.news-mark){color:#374663;font-size:17px;line-height:1.6;margin:15px 0}
+#rr-news .news-guide a{color:#193fae;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+#rr-news .guest-table{width:100%;border-collapse:collapse;font-size:17px;font-weight:700;text-align:left;margin:24px 0}
+#rr-news th,#rr-news td{padding:14px 16px;border-bottom:1px solid #dce2ed}
+#rr-news thead{background:#eef0ff}
+#rr-news tbody tr:nth-child(2){background:#fff9e5}
+#rr-news .news-quote{display:inline-block;padding:14px 0;margin-right:24px}
+@media(max-width:680px){#rr-news .news-hero::after{background:linear-gradient(80deg,#091b4bf7,#261988bd 66%,#6814b760)}#rr-news .news-copy{font-size:1rem}#rr-news th,#rr-news td{padding:12px 8px}#rr-news .news-mark{font-size:12px;letter-spacing:.09em}}
+</style>
+{{header}}
+<main id="rr-news">
+  <section class="news-hero">
+    <img alt="" src="/assets/img/hero-3.webp" fetchpriority="high">
+    <div class="container">
+      <p class="news-mark">Ray’s Rentals newsletter</p>
+      <h1><strong>10% off</strong> your first rental</h1>
+      <p class="news-copy">Join for DFW party ideas, seasonal reminders and rental deals. Enter your email to get your code right away.</p>
+      <button type="button" class="news-join" data-rr-open aria-haspopup="dialog" aria-controls="rr-deal" hidden>Join &amp; get my code &nbsp; →</button>
+      <noscript>Enable JavaScript to get your welcome offer.</noscript>
+      <small>First booking only. One offer per new subscriber. Delivery and separate setup fees are excluded. Unsubscribe anytime.</small>
+    </div>
+  </section>
+  <article class="news-guide">
+    <p class="news-mark">From Ray · Party planning in DFW</p>
+    <h2>Where will the birthday cake go?</h2>
+    <p>When a host tells me they need seats for 60, I start with 10 six-foot tables. Then I ask where the cake goes. If it takes up one of those tables, six people just lost their seats.</p>
+    <p>For a sit-down meal, allow six guests per table. Count the buffet, cake and gift tables separately.</p>
+    <table class="guest-table" aria-label="Dinner seating at six guests per six-foot table">
+      <thead><tr><th scope="col">Guests</th><th scope="col">Tables</th><th scope="col">Chairs</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">30</th><td>5</td><td>30</td></tr>
+        <tr><th scope="row">60</th><td>10</td><td>60</td></tr>
+        <tr><th scope="row">90</th><td>15</td><td>90</td></tr>
+      </tbody>
+    </table>
+    <p>For a 60-person birthday with a cake table, start with Party for 60 and add one more table. Enter your welcome code at the end of the quote and tap Apply.</p>
+    <a class="news-quote" href="/quote/?package=party60">Build a quote for 60 →</a>
+    <a class="news-quote" href="/seating-calculator/">Calculate another guest count →</a>
+  </article>
+</main>

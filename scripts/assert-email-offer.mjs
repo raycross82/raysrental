@@ -5,6 +5,7 @@ import {existsSync,readFileSync, readdirSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import handler, {handle,messageFor} from '../rental-functions/rental-code.mjs';
 import nodemailer from 'nodemailer';
+import {rememberRequest} from '../rental-functions/first-rental.mjs';
 
 const read = file => readFileSync('out/'+file,'utf8');
 const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT);
@@ -32,7 +33,7 @@ for (const path of readdirSync('out',{recursive:true}).filter(f=>f.endsWith('.ht
   assert.equal(html.match(/id="rr-join"/g).length,1);
   assert(html.includes('name="source" value="/'+path.replace(/index\.html$/,'')+'"'));
   const signup=html.split('id="rr-join"')[1].split('</form>')[0];
-  assert(signup.includes(permission) && signup.includes('Email my 10% code'));
+  assert(signup.includes(permission) && signup.includes('Get my 10% code'));
   assert(!signup.includes('checkbox') && !signup.includes('type="tel"'));
   assert.equal(signup.match(/required/g)?.length,1);
   assert(!html.includes('{{permission}}') && !html.includes('{{previewEmail}}'));
@@ -41,7 +42,12 @@ for (const path of readdirSync('out',{recursive:true}).filter(f=>f.endsWith('.ht
   assert.equal(html.includes('id="rr-code"'),path==='quote/index.html');
   pages++;
 }
-assert(pages >= 47 && read('index.html').includes('id="rr-saving-bar"'));
+const news=read('newsletter/index.html');
+assert.equal((read('sitemap.xml').match(/https:\/\/raysrental\.com\/newsletter\//g) || []).length,1);
+assert(news.includes('rel="canonical" href="https://raysrental.com/newsletter/"') && news.includes('href="/quote/?package=party60"'));
+assert(news.includes('class="news-join" data-rr-open') && !news.includes('/* Seating calculator.'));
+assert(quote.includes('href="/newsletter/"') && !quote.includes('Email me a 10% code'));
+assert(pages >= 48 && read('index.html').includes('id="rr-saving-bar"'));
 assert(quote.indexOf('name="quote"') < quote.indexOf('id="rr-join"'));
 assert(quote.includes('id="rr-quote-saving"') && quote.indexOf('/js/email-offer.js') < quote.indexOf('/js/quote.js'));
 
@@ -80,7 +86,7 @@ for (const [items,sub,total,cooler] of cases) {
 assert(quote.indexOf('id="rr-code"')>quote.indexOf('id="s-total"'));
 assert(quote.indexOf('id="rr-code"')<quote.indexOf('>Reserve This Quote'));
 assert(!read('assets/js/email-offer.js').includes('RAYS_GMAIL_APP_PASSWORD'));
-assert.deepEqual(readdirSync('rental-functions'),['rental-code.mjs']);
+assert.deepEqual(readdirSync('rental-functions'),['first-rental.mjs','rental-code.mjs']);
 for(const photo of ['hero-3.jpg','hero-3.webp','mark.png','mark.webp']) assert(existsSync('out/assets/img/'+photo));
 
 // In-memory conditional writes. Both the SMTP transport and recording the
@@ -100,21 +106,32 @@ const services={
   deployId:'test-id',postal:'Example Mailing Address & Company',password:'test-transport-only',now:Date.now()
 };
 const request={action:'request',email:'Test+one@Example.com',source:'/quote/'};
-assert.equal((await handle(request,{...services,password:''})).status,503);
-assert.equal((await handle(request,{...services,postal:''})).status,503);
+const onScreen=[];
+const offline={...services,password:'',save:async(...args)=>onScreen.push(args)};
+const saved=await (await handle({...request,email:'offline@example.org'},offline)).json();
+assert.equal(saved.mailed,false);
+assert.equal(saved.code,'Rays10');
+assert.match(saved.reference,/^RAYS10-[A-F0-9]{12}$/);
+assert.equal(onScreen.length,1);
+const repeat=await (await handle({...request,email:'offline@EXAMPLE.org'},offline)).json();
+assert.equal(repeat.reference,saved.reference);
+assert.equal(onScreen.length,1);
+await assert.rejects(handle({...request,email:'write-error@example.org'},{...offline,save:async()=>{throw Error('Save failed');}}));
+assert.equal((await handle({...request,email:'write-error@example.org'},offline)).status,429);
+assert.equal(onScreen.length,1);
 for(const email of ['bad@domain','aa\r\nBcc: bb@cc.com','a@aa.org,b@bb.org']) {
   assert.equal((await handle({...request,email},services)).status,422);
 }
 assert.equal((await handle({...request,website:'not-empty'},services)).status,422);
 assert.equal(sent.length,0);
-assert.equal((await handle(request,services)).status,503);
+assert.equal((await (await handle({...request,email:'no-test@example.org'},{...services,save:async()=>{}})).json()).mailed,false);
 const inbox={action:'owner-test',email:'raysrentals1@gmail.com'};
 const testMail=[];
 const ownerServices={...services,postal:'',send:async (to,mail)=>testMail.push({to,mail})};
 assert.equal((await handle({...inbox,email:'somebody@example.com'},ownerServices)).status,422);
 assert.equal((await handle(inbox,{...ownerServices,password:''})).status,503);
 assert.equal((await handle(inbox,{...ownerServices,deployId:'failed',send:async()=>{throw Error('Authentication failed');}}).catch(()=>null)),null);
-assert.equal((await handle(request,services)).status,503);
+assert.equal((await (await handle({...request,email:'failed-test@example.org'},{...services,save:async()=>{}})).json()).mailed,false);
 assert.equal(testMail.length,0);
 assert.equal((await handle(inbox,ownerServices)).status,200);
 assert.equal((await handle(inbox,ownerServices)).status,429);
@@ -122,7 +139,13 @@ assert.equal(testMail.length,1);
 assert.equal(testMail[0].to,inbox.email);
 assert.match(testMail[0].mail.subject,/Owner test/);
 assert.match(testMail[0].mail.text,/Rays10/);
-assert.equal((await handle(request,ownerServices)).status,503);
+const pending=await (await handle({...request,email:'no-footer@example.org'},{...ownerServices,save:async()=>{}})).json();
+assert.equal(pending.code,'Rays10');
+assert.equal(pending.mailed,false);
+assert.equal(testMail.length,1);
+const internal=await (await handle({...request,email:inbox.email},{...services,save:async()=>{}})).json();
+assert(internal.owner && !internal.mailed && internal.code==='Rays10');
+assert.equal(sent.length,0);
 assert.equal(signups.length,0);
 const req=new Request('https://raysrental.com/api/rental-code',{method:'POST',
   headers:{Origin:'https://raysrental.com','Content-Type':'application/json'},body:JSON.stringify(request)});
@@ -130,7 +153,7 @@ assert.equal((await handler(req,{deploy:{context:'deploy-preview'}})).status,403
 assert.equal((await handler(new Request(req,{headers:{Origin:'https://example.com'}}),{deploy:{context:'production'}})).status,403);
 const results=await Promise.all([handle(request,services),handle(request,services)]);
 assert.deepEqual(results.map(r=>r.status).sort(),[200,429]);
-assert.deepEqual(await results.find(r=>r.ok).json(),{ok:true,reference:signups[0][2]});
+assert.deepEqual(await results.find(r=>r.ok).json(),{ok:true,reference:signups[0][2],code:'Rays10',mailed:true,joined:true,owner:false});
 assert.equal(signups.length,1);assert.equal(sent.length,1);
 const code='Rays10';
 assert(sent[0].mail.text.includes(code));
@@ -144,9 +167,12 @@ const mime=await nodemailer.createTransport({streamTransport:true,buffer:true}).
 assert.match(mime.message.toString(),/multipart\/alternative/i);
 const realRef=signups[0][2];
 assert.match(realRef,/^RAYS10-[A-F0-9]{12}$/);
+assert.deepEqual(await (await handle({action:'recall',reference:realRef},services)).json(),{ok:true,code});
+assert.equal((await handle({action:'recall',reference:claim},services)).status,409);
 for (const valid of ['Rays10','rays10','  RAYS10  ']) {
   const check={action:'check',code:valid};
-  assert.equal((await (await handle(check,services)).json()).reference,code);
+  assert.equal((await handle(check,services)).status,409);
+  assert.equal((await handle({...check,reference:claim},services)).status,409);
   assert.equal((await (await handle({...check,reference:realRef},services)).json()).reference,realRef);
 }
 for (const bad of ['RAYS-10','RAYS-DEMO-2026','RAYS-0000-0000','Rays 10','Rays100',realRef]) {
@@ -157,9 +183,11 @@ await handle(request,services);
 assert.equal(signups.length,1);
 assert(sent[1].mail.text.includes(code));
 services.now+=61000;
-await assert.rejects(handle(request,{...services,send:async()=>{throw new Error('Rejected');}}));
+const failed=await (await handle(request,{...services,send:async()=>{throw new Error('Rejected');}})).json();
+assert.equal(failed.mailed,false);assert.equal(failed.code,code);assert.equal(failed.reference,realRef);
 services.now+=61000;
-assert.equal((await handle(request,services)).status,429);
+assert.equal((await (await handle(request,services)).json()).mailed,false);
+assert.equal(sent.length,2);
 
 assert.equal((await handle({...request,email:'test2@example.net'},services)).status,200);
 assert.equal(signups.length,2);
@@ -186,7 +214,7 @@ function simulate({demo=false,stop=false,cart=false,owner=false,enabled=true}={}
     document:{body:node('body'),querySelectorAll:sel=>sel==='[data-rr-open]'?[node('launch')]:[],
       getElementById:id=>(stop && id==='rr-join')||(!cart && id==='quoteForm')?null:node(id),
       querySelector:sel=>node(sel.replace(/^#/,'')),createElement:()=>node('new')},
-    sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
+    sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},
     fetch:async (url,opts)=>{
       if (opts.method==='GET') {assert(!stop && !demo && !owner); return Response.json({signup:enabled});}
       assert.equal(opts.method,'POST');
@@ -196,7 +224,7 @@ function simulate({demo=false,stop=false,cart=false,owner=false,enabled=true}={}
       if (requests.length===1) return {ok:false,status:503};
       if (stop) { assert.equal(url,'/'); return {ok:true}; }
       assert.equal(url,'/api/rental-code');
-      return body.action==='check' ? handle(body,services) : Response.json({ok:true,reference:realRef});
+      return body.action==='check' ? handle(body,services) : Response.json({ok:true,reference:realRef,code,mailed:false});
     }};
   runInNewContext(read('assets/js/email-offer.js'),env);
   if (!stop && !owner && enabled) node('launch').click();
@@ -221,6 +249,10 @@ assert.equal(s.requests.length,2);
 assert.equal(s.requests[1].email,request.email);
 assert(!('reference' in s.requests[1]));
 assert.equal(s.node('rr-next').hidden,false);
+assert.equal(s.node('rr-demo-code').textContent,'Rays10');
+assert.equal(s.node('rr-receipt').hidden,false);
+assert.equal(s.node('rr-quote-prompt').textContent,'View my code');
+assert(!s.node('rr-deal-info').textContent.includes('emailed'));
 s.node('rr-continue').click();
 assert.equal(s.destinations.length,0);
 assert.equal(s.node('q-chairs').value,'40');
@@ -261,18 +293,30 @@ assert.match(owner.node('.rr-email-error').textContent,/isn’t connected/);
 assert.equal(owner.node('rr-next').hidden,true);
 await new Promise(resolve=>setTimeout(resolve,0));
 assert.equal(s.node('rr-saving-bar').hidden,false);
-assert.equal(gated.node('rr-saving-bar').hidden,true);
-assert.equal(gated.node('launch').hidden,true);
+assert.equal(gated.node('rr-saving-bar').hidden,false);
+assert.equal(gated.node('launch').hidden,false);
 assert.equal(gated.node('rr-promo-entry').hidden,false);
 gated.node('rr-code').value='RaYs10';
 await gated.node('rr-use-code').click();
 assert.equal(gated.node('f-total').value,'$100 + delivery');
 await gated.node('rr-use-code').click();
-assert.equal(gated.node('f-total').value,'$90 + delivery');
-assert(gated.node('f-items').value.includes('Rays10'));
+assert.equal(gated.node('f-total').value,'$100 + delivery');
+assert.match(gated.node('rr-code-status').textContent,/Join with your email/);
+const reserve={agreement_version:'RR-AGR-v1.0',agreed:'yes',quote_number:'RR-test',signer_name:'Example',signature_png:'test',signed_at:'test',discount:'10',notes:realRef+' saves $10 pending verification.'};
+const check={action:'check',code,reference:realRef};
+for (const missing of ['agreement_version','agreed','signed_at','discount','signature_png','quote_number','notes']) {
+  await rememberRequest({...reserve,[missing]:''},services.store);
+  assert.equal((await handle(check,services)).status,200);
+}
+await rememberRequest(reserve,services.store);
+await rememberRequest(reserve,services.store);
+assert.deepEqual(await (await handle(check,services)).json(),{review:true});
+assert.equal((await handle({...check,reference:signups[1][2]},services)).status,200);
+assert.deepEqual(await (await handle(request,services)).json(),{ok:true,review:true});
+assert.equal(signups.length,2);
 const optout=simulate({stop:true});
 await optout.send();await optout.send();
 assert.equal(optout.requests[1]['form-name'],'rays-email-unsubscribes');
 assert(!optout.requests[1].reference);
 assert.equal(optout.node('rr-optout-done').hidden,false);
-console.log('Email codes passed on '+pages+' pages, 32 pricing cases, gated signup, owner test, mail rendering, manual apply/remove, retries, throttling, opt-out and demo isolation.');
+console.log('Email codes passed on '+pages+' pages, 32 pricing cases, saved signup, signed request, repeat use, owner test, mail rendering, manual apply/remove, retries, throttling, opt-out and demo isolation.');

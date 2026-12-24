@@ -8,7 +8,7 @@
       <div class="rr-deal-ticket">
         <svg class="rr-glint" viewBox="0 0 66 62" fill="currentColor" aria-hidden="true"><path d="M23 7C26 25 28 27 45 30 28 33 26 35 23 53 20 35 18 33 1 30 18 27 20 25 23 7Z"/><path d="M49 0C51 9 53 11 62 13 53 15 51 17 49 26 47 17 45 15 36 13 45 11 47 9 49 0Z" fill="#ffe061"/><circle cx="53" cy="49" r="4"/></svg>
         <span class="rr-deal-amount">10<span>%</span><i>OFF</i></span>
-        <span class="rr-deal-caption">Your next rental</span>
+        <span class="rr-deal-caption">Your first rental</span>
       </div>
     </div>
     <button class="rr-deal-close" type="button" aria-label="Close offer" data-rr-close autofocus>
@@ -17,10 +17,10 @@
     <div class="rr-deal-copy">
       <p class="rr-deal-brand">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h18v4H3zm2 4v8h14v-8M12 9v12M12 9C1 9 4 1 8 4c2 1 4 5 4 5Zm0 0c11 0 8-8 4-5-2 1-4 5-4 5Z"/></svg>
-        Subscriber offer
+        Newsletter offer
       </p>
-      <h2 id="rr-deal-title" tabindex="-1">Get <span>10% off</span> your next rental</h2>
-      <p id="rr-deal-info">Join Ray’s Rentals by email. We’ll send you a code to use at the end of your quote.</p>
+      <h2 id="rr-deal-title" tabindex="-1">Get <span>10% off</span> your first rental</h2>
+      <p id="rr-deal-info">Join the Ray’s Rentals newsletter for party tips and special offers. Get your code right away.</p>
       <form id="rr-join" method="post" action="/api/rental-code">
         <input type="hidden" name="source" value="{{source}}">
         <label hidden aria-hidden="true">Leave empty <input type="text" name="bot-field" tabindex="-1" autocomplete="off"></label>
@@ -31,16 +31,16 @@
         </div>
         <p id="rr-permission">{{permission}} Unsubscribe anytime.</p>
         <p class="rr-email-error" role="alert" hidden></p>
-        <button type="submit" class="rr-apply"><span>Email my 10% code</span>
+        <button type="submit" class="rr-apply"><span>Get my 10% code</span>
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 3-7 18-4-8-8-4zM10 13 21 3"/></svg>
         </button>
-        <p class="rr-deal-terms">One booking per new subscriber. Delivery and separate setup fees excluded. <a href="/email-preferences/" target="_blank" rel="noopener">Offer terms &amp; privacy</a></p>
+        <p class="rr-deal-terms">First booking only. One offer per new subscriber. Delivery and separate setup fees excluded. <a href="/email-preferences/" target="_blank" rel="noopener">Offer terms &amp; privacy</a></p>
         <button type="button" class="rr-decline" data-rr-close>Continue without a discount</button>
       </form>
       <div id="rr-next" hidden>
         {{previewEmail}}
         <button type="button" class="rr-apply" id="rr-continue">{{next}}</button>
-        <button type="button" class="rr-decline" id="rr-retry">Use another email or resend</button>
+        <button type="button" class="rr-decline" id="rr-retry">Use another email</button>
       </div>
     </div>
   </div>
