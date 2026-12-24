@@ -9,14 +9,18 @@ const pages = [
   [pathFor('packages'),'Tent packages','Compare five itemized setups',usd(plans[0].total)+' – '+usd(plans.at(-1).total),occasions.map(images).join('')],
   ...occasions.map(p=>[pathFor(p.slug),p.label,p.tent+' tent · '+p.tables+' tables · '+p.chairs+' chairs',usd(p.total),images(p)])
 ];
+const localStyles={};
 function phoneSample(path){
   const page=readFileSync('out'+path+'index.html','utf8');
-  const styles=page.match(/<link [^>]*rel="stylesheet"[^>]*>/g).join('');
+  // Keep the phone sample independent of external stylesheets and web fonts.
+  const styles=[...page.matchAll(/<link [^>]*href="(\/assets\/css\/[a-z-]+\.css)[^"]*"[^>]*>/g)].map(m=>m[1]);
+  for(const file of styles) localStyles[file]??=readFileSync('out'+file,'utf8');
   const body=page.slice(page.indexOf('<body'),page.indexOf('<footer'))
     .replace(/<script[\s\S]*?<\/script>/g,'').replace(/<form[\s\S]*?<\/form>/g,'')
     .replace(/ onclick="[^"]*"/g,'').replace('id="rr-saving-bar" hidden','id="rr-saving-bar"');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8">${styles}<style>a,button,input,select,textarea{pointer-events:none}</style></head>${body}</body></html>`;
+  return {styles,body};
 }
+const snapshots=pages.map(p=>phoneSample(p[0]));
 const gallery=`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>Ray’s Rentals | Backyard tent previews</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
@@ -49,16 +53,27 @@ dialog nav{margin-bottom:10px;justify-content:space-between}iframe{display:block
 <div><a href="${path}"><h2>${name}</h2></a><p>${desc}</p><b>${price}</b>
 <nav><a href="${path}">Open page ↗</a><button type="button" data-phone="${i}">Phone layout</button></nav></div></article>`).join('')}</section>
 <footer>Daily rental estimates include tent installation. Delivery and optional furniture setup are separate. The images show styling ideas. Décor is excluded.</footer></main>
-<dialog aria-label="Phone layout"><nav><strong>Phone layout</strong><a href="/tent-rentals/">Open page ↗</a><button type="button">Close</button></nav><iframe sandbox="" title="Phone layout sample" tabindex="-1"></iframe></dialog>
-<script>
-const samples=${JSON.stringify(pages.map(p=>phoneSample(p[0]))).replaceAll('<','\\u003c')};
+<dialog aria-label="Phone layout"><nav><strong>Phone layout</strong><a href="/tent-rentals/">Open page ↗</a><button type="button">Close</button></nav><div id="sample"></div></dialog>
+<script src="/preview/tent-rentals/layouts.js" defer></script></body></html>`;
+const layouts=`'use strict';
+const samples=${JSON.stringify({localStyles,snapshots}).replaceAll('<','\\u003c')};
 const panel=document.querySelector('dialog');
 document.querySelectorAll('[data-phone]').forEach(b=>b.onclick=()=>{
   panel.querySelector('a').href=b.closest('article').querySelector('a').href;
-  panel.querySelector('iframe').srcdoc=samples[+b.dataset.phone];
+  const data=samples.snapshots[Number(b.dataset.phone)];
+  const css=data.styles.map(path=>samples.localStyles[path]).join(' ');
+  const frame=document.createElement('iframe');
+  frame.setAttribute('sandbox','');
+  frame.title='Phone layout sample';
+  frame.tabIndex=-1;
+  frame.srcdoc='<!doctype html><html lang="en"><head><meta charset="utf-8"><style>'+css+
+    ' a,button,input,select,textarea{pointer-events:none}</style></head>'+data.body+'</body></html>';
   panel.showModal();
+  document.getElementById('sample').replaceChildren(frame);
 });
 panel.querySelector('button').onclick=()=>panel.close();
-</script></body></html>`;
+panel.addEventListener('close',()=>document.getElementById('sample').replaceChildren());
+`;
 mkdirSync('out/preview/tent-rentals',{recursive:true});
 writeFileSync('out/preview/tent-rentals/index.html',gallery);
+writeFileSync('out/preview/tent-rentals/layouts.js',layouts);

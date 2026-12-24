@@ -2,7 +2,7 @@
 // entirely offline. No customer, lead or payment is submitted.
 import assert from 'node:assert/strict';
 import {existsSync, readFileSync} from 'node:fs';
-import {runInNewContext} from 'node:vm';
+import {runInNewContext,Script} from 'node:vm';
 import {plans,occasions,tentRates,pathFor,quoteFor,usd} from './tent-plans.mjs';
 
 const read = file=>readFileSync('out/'+file,'utf8');
@@ -13,7 +13,18 @@ const hub=read('tent-rentals/index.html');
 const comparison=read('tent-rentals/packages/index.html');
 const titles=new Set(), descriptions=new Set();
 assert.equal(existsSync('out/preview/tent-rentals/index.html'),preview);
-if(preview) assert.equal(read('preview/tent-rentals/index.html').split('data-review=').length,7);
+if(preview) {
+  assert.equal(read('preview/tent-rentals/index.html').split('data-review=').length,7);
+  const layout=read('preview/tent-rentals/layouts.js');
+  new Script(layout);
+  const {snapshots,localStyles}=JSON.parse(layout.match(/const samples=(.*);/)[1]);
+  assert.equal(snapshots.length,6);
+  for(const {body,styles} of snapshots){
+    assert(!/<(?:form|script)\b/i.test(body));
+    assert(styles.every(path=>localStyles[path].length>0));
+    assert(styles.includes('/assets/css/tent-events.css'));
+  }
+}
 for(const path of ['/tent-rentals/',pathFor('packages'),...occasions.map(p=>pathFor(p.slug))]){
   const html=read(path.slice(1)+'index.html');
   assert.equal(html.split('<h1>').length,2);
@@ -24,6 +35,7 @@ for(const path of ['/tent-rentals/',pathFor('packages'),...occasions.map(p=>path
   assert.equal(html.includes('name="robots" content="noindex'),preview);
   assert.equal(sitemap.split('<loc>'+root+path+'</loc>').length,2);
   assert(hub.includes('href="'+path+'"'));
+  assert(html.includes('/assets/css/mobile-forms.css'), 'Use the shared responsive header');
   assert(html.includes('id="rr-saving-bar"') && html.includes('25%'));
   const graph=JSON.parse(html.match(/<script type="application\/ld\+json">(.+?)<\/script>/)[1])['@graph'];
   for(const node of ['WebPage','Service','BreadcrumbList']) assert(graph.some(n=>n['@type']===node),node+' missing '+path);

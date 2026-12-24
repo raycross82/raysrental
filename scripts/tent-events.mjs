@@ -10,12 +10,13 @@ const root = 'https://raysrental.com', hub = '/tent-rentals/', packages = pathFo
 const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT);
 const robots = preview ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
 const base = read('tent-rentals/index.html');
-const css = '<link rel="stylesheet" href="/assets/css/tent-events.css?v=1">';
+const css = '<link rel="stylesheet" href="/assets/css/tent-events.css?v=2">';
 const esc = s=>String(s).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;');
 const fmtSize = key => key.replace('x','×');
 const header = base.slice(base.indexOf('</head>'),base.indexOf('<main'));
 const footer = base.slice(base.indexOf('<footer'));
 const fonts = base.slice(base.indexOf('<link href="https://fonts.googleapis.com'),base.indexOf('<link rel="stylesheet" href="/assets/css/availability'));
+const mobileNav=base.match(/<link rel="stylesheet" href="\/assets\/css\/mobile-forms[^"]+">/)[0];
 const analytics = base.slice(base.indexOf('<!-- Google tag'),base.indexOf('<link rel="stylesheet" href="/assets/css/mobile-forms'));
 assert(header.includes('class="site-header"') && footer.includes('class="callbar"') && fonts.includes('style.css') && analytics.includes('gtag('));
 const arrow = '<svg class="et-arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>';
@@ -100,7 +101,7 @@ function makePage({slug,label,title,meta,photo,faq,sets,content}){
 <meta property="og:url" content="${url}"><meta property="og:title" content="${esc(title)}">
 <meta property="og:description" content="${esc(meta)}"><meta property="og:image" content="${root+photo}">
 <meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0E1C30">
-<link rel="icon" href="/assets/img/favicon.png">${fonts}${css}
+<link rel="icon" href="/assets/img/favicon.png">${fonts}${mobileNav}${css}
 <script type="application/ld+json">${JSON.stringify(schema).replaceAll('<','\\u003c')}</script>${analytics}
 ${header}<main class="et">${content}</main>${footer}`;
   mkdirSync('out'+path,{recursive:true});
