@@ -1,4 +1,4 @@
-import {readdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT);
@@ -35,11 +35,13 @@ const entry = `<div id="rr-promo-entry" hidden>
   <p id="rr-code-status" role="status" aria-live="polite"></p>
   <button type="button" id="rr-remove-code" hidden>Remove code</button>
 </div>`;
+const demoCode='RAYS-DEMO-2026';
 const sampleMail = `<div class="rr-sample-mail">
   <p>Sample email · Ray’s Rentals</p>
   <strong>Here’s your 10% code</strong>
-  <span id="rr-demo-code">RAYS-DEMO-2026</span>
+  <span id="rr-demo-code">${demoCode}</span>
   <button id="rr-copy-code" type="button">Copy code</button>
+  <a href="/preview/email-offer/" target="_blank" rel="noopener">View full email</a>
 </div>`;
 function previewForm(html, id) {
   if (!preview) return html;
@@ -84,3 +86,16 @@ for (const file of readdirSync('out',{recursive:true})) {
   count++;
 }
 console.log('Ray’s Rentals signup on '+count+' pages'+(preview?' (simulated)':''));
+
+// Render the very same email template for owner review, exclusively on a
+// preview deployment. Never read a real mailing address or sender secret here.
+if (preview) {
+  const {messageFor} = await import('../rental-functions/rental-code.mjs');
+  const {html} = messageFor(demoCode,'Business mailing address pending');
+  const sample=html.replace('<body ', '<head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sample email | Ray’s Rentals</title></head><body ')
+    .replaceAll('https://raysrental.com/','/')
+    .replace('href="/quote/"','href="/quote/?package=party60"')
+    .replace('>RAY’S RENTALS<','>RAY’S RENTALS · PREVIEW<');
+  mkdirSync('out/preview/email-offer',{recursive:true});
+  writeFileSync('out/preview/email-offer/index.html',sample);
+}

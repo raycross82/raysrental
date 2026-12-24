@@ -1,7 +1,7 @@
 // Exercise the built templates and the real cart, handoff and signup scripts.
 // Nothing is sent to Netlify or to customers during these tests.
 import assert from 'node:assert/strict';
-import {readFileSync, readdirSync} from 'node:fs';
+import {existsSync,readFileSync, readdirSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import handler, {handle,messageFor} from '../rental-functions/rental-code.mjs';
 import nodemailer from 'nodemailer';
@@ -13,6 +13,11 @@ const pref = read('email-preferences/index.html');
 const forms = read('__forms.html');
 const permission = 'Email me Ray’s Rentals newsletters, promotions and event reminders.';
 const claim = 'RAYS10-0123456789AB';
+assert.equal(existsSync('out/preview/email-offer/index.html'),preview);
+if (preview) {
+  const sample=read('preview/email-offer/index.html');
+  assert(sample.includes('noindex,nofollow') && sample.includes('RAYS-DEMO-2026') && !sample.includes('https://raysrental.com'));
+}
 assert.match(forms,/name="rays-email-signups"[^>]*data-netlify="true"/);
 for (const name of ['email','consent','permission','source','reference','bot-field']) {
   assert(forms.split('<form name="rays-email-signups"')[1].split('</form>')[0].includes('name="'+name+'"'));

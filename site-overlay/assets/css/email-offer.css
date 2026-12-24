@@ -142,3 +142,16 @@ html:has(#rr-deal[open]) { overflow:hidden }
 .rr-sample-mail p { font-size:12px; font-weight:800; color:#70511b; letter-spacing:.06em; text-transform:uppercase; margin-bottom:8px }
 #rr-demo-code { display:block; font:700 clamp(18px,4.8vw,25px) ui-monospace,monospace; letter-spacing:.035em; margin-top:7px; user-select:all }
 #rr-deal #rr-copy-code { color:#174f8c }
+/* Keep the end of the sticky quote reachable at laptop heights, even on
+   a long, mixed order. On phones the full quote remains in normal flow. */
+@media (min-width:901px) {
+  #quoteForm .summary-card {
+    max-height:calc(100vh - 104px); max-height:calc(100dvh - 104px);
+    overflow-y:auto; scrollbar-width:thin; scroll-padding-block:18px;
+  }
+  .rr-saving-visible #quoteForm .summary-card { max-height:calc(100vh - 150px); max-height:calc(100dvh - 150px) }
+  #quoteForm .sline { gap:14px }
+  #quoteForm .sline>span:last-child { text-align:right; max-width:49%; flex-shrink:0 }
+  #rr-promo-entry { scroll-margin-top:0 }
+}
+#rr-deal .rr-sample-mail a { color:#174f8c; font-size:14px; font-weight:700; text-decoration:underline; text-underline-offset:3px; padding:10px }
