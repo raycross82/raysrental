@@ -62,7 +62,14 @@
         gross += units * TENT_RATES[size];
       }
     });
-    return {qty:qty, discount:discount, freeCooler:eligible, included:!!(pkg && pkg.coolers), total:gross-discount};
+    // Check the cooler first. The email offer is for rental charges only,
+    // after package and complimentary cooler savings. No delivery fees here.
+    var subtotal = gross - discount;
+    var reference = /^(?:Rays10|RAYS10-[A-F0-9]{12})$/.test(values.emailOffer || '') ? values.emailOffer : '';
+    var savings = reference ? Math.round(subtotal * 10) / 100 : 0;
+    return {qty:qty, discount:Math.round((discount + savings) * 100) / 100,
+      freeCooler:eligible, included:!!(pkg && pkg.coolers), subtotal:subtotal,
+      emailSavings:savings, reference:reference, total:Math.round((subtotal - savings) * 100) / 100};
   }
 
   // Timing select -> a day offset from the event date and a wall-clock time. "Not sure yet"
@@ -169,6 +176,9 @@
     // the equipment goes rather than shipping a payload the agreement page will reject.
     if (!place) place = 'Address to be confirmed with Ray';
 
+    var timing = notes(values.dropoffTiming, values.pickupTiming, values.fulfillment);
+    var promoNote = offer.reference ? offer.reference + ' saves $' + offer.emailSavings.toFixed(2) + ' pending verification. ' : '';
+    if (promoNote) timing = timing.replace('. Fulfillment: Delivery & Setup.', '.');
     var fields = [
       hasTent ? '3' : '2',
       quoteNumber(now),
@@ -184,7 +194,7 @@
       String(qty.speakers),
       String(delivery),
       String(offer.discount),
-      notes(values.dropoffTiming, values.pickupTiming, values.fulfillment) + (offer.freeCooler ? ' Includes one complimentary cooler.' : '')
+      promoNote + timing + (offer.freeCooler ? ' Includes one complimentary cooler.' : '')
     ];
     if (hasTent) TENT_ORDER.forEach(function(size) { fields.push(String(qty[size] || 0)); });
     return encode(fields);
@@ -216,6 +226,7 @@
       fulfillment: value('fulfillment')
     };
     values['package'] = value('package');
+    values.emailOffer = window.rrEmailOffer ? window.rrEmailOffer.reference() : '';
     for (var i = 0; i < ORDER.length; i++) values[ORDER[i]] = qty(ORDER[i]);
     TENT_ORDER.forEach(function(size) { values[size] = qty(size); });
     return values;
@@ -239,6 +250,7 @@
     if (sending) { ev.preventDefault(); return; }
 
     ev.preventDefault();
+    if (window.rrEmailOffer && !window.rrEmailOffer.ready()) return;
     form.elements.name.value = form.elements.name.value.trim();
     var digits = phoneInput.value.replace(/\D/g,'');
     phoneInput.setCustomValidity(digits.length === 10 || (digits.length === 11 && digits[0] === '1') ? '' : 'Please enter a 10-digit phone number, with area code.');
@@ -246,6 +258,8 @@
     if (!value('city').trim()) {
       showError('Please add your event city so we can quote delivery.'); form.elements.city.focus(); return;
     }
+    // Refresh the posted amount even if the browser filled quantities silently.
+    if (window.rrRefreshQuote) window.rrRefreshQuote();
     var hash = null;
     try { hash = build(readForm()); } catch (err) { hash = null; }
     if (!hash) { showError('Please choose a package or add at least one rental item.'); return; }

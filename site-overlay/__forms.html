@@ -41,5 +41,14 @@
   <input name="user_agent">
   <textarea name="signature_png"></textarea>
 </form>
+<form name="rays-email-signups" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+  <input type="hidden" name="form-name" value="rays-email-signups">
+  <input type="text" name="bot-field">
+  <input type="email" name="email" required>
+  <input type="checkbox" name="consent" value="yes" required>
+  <input type="hidden" name="permission">
+  <input type="hidden" name="source">
+  <input type="hidden" name="reference">
+</form>
 </body>
 </html>

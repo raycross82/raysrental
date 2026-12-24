@@ -1,0 +1,190 @@
+/* The offer occupies one row in the existing sticky header. Keep the bottom
+   of the viewport free for the call, text and reserve controls. */
+#rr-saving-bar {
+  position:relative; display:flex; justify-content:center; align-items:center;
+  padding:0 48px; min-height:50px; color:white; background:#1849ee;
+  background-image:radial-gradient(ellipse 30% 290% at 91% 165%,#ff6d55a3,transparent 75%),linear-gradient(108deg,#0073ea 0%,#174ae7 32%,#6d35da 63%,#b31b99 89%,#d83374);
+}
+#rr-saving-bar button,#rr-deal button,.rr-offer-link,.rr-quote-save {
+  cursor:pointer; font-family:var(--sans); border:0; color:inherit; background:transparent;
+}
+#rr-saving-bar .rr-launch {
+  display:flex; gap:12px; align-items:center; justify-content:center; padding:5px 8px;
+  min-height:48px; font-size:15px; font-weight:800; line-height:1.22;
+}
+.rr-launch svg { flex:none }
+#rr-saving-bar .rr-bar-action {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  font-size:13px; padding:8px 16px; margin-left:5px;
+  background:white; color:#183fb9; border-radius:24px; white-space:nowrap;
+}
+#rr-saving-bar .rr-launch:hover .rr-bar-action { background:#eef2ff }
+#rr-saving-bar .rr-bar-action { box-shadow:0 2px 8px #101b6a26 }
+#rr-saving-bar .rr-tag { transform:rotate(-14deg); width:26px; height:26px }
+#rr-saving-bar.rr-saved .rr-bar-action { color:white }
+#rr-saving-bar.rr-saved .rr-launch:hover .rr-bar-action { background:#165a46 }
+#rr-saving-bar .rr-hide-bar {
+  position:absolute; right:max(3px,calc((100% - 1160px)/2)); top:50%; transform:translateY(-50%);
+  display:grid; place-items:center; width:44px; height:44px; border-radius:50%;
+}
+#rr-saving-bar .rr-hide-bar:hover { background:#ffffff30 }
+#rr-saving-bar :focus-visible, #rr-deal :focus-visible { outline:3px solid #275996; outline-offset:2px }
+#rr-saving-bar.rr-saved { background:#d9f1e4; color:#10482c }
+#rr-saving-bar.rr-saved .rr-bar-action { background:#113e31 }
+#rr-saving-bar.rr-saved .rr-tag,.rr-check { display:none }
+#rr-saving-bar.rr-saved .rr-check { display:block }
+.rr-saving-visible .summary-card { top:128px }
+.rr-saving-visible :is(#quoteForm,#availabilityForm,#rr-start,#quoteForm .summary-card,#quoteForm fieldset,#rental-tents,#rr-cooler-offer,#tent-quote),
+.rr-saving-visible #quoteForm :is(input,select,textarea),.rr-saving-visible #availabilityForm :is(input,select,textarea) { scroll-margin-top:126px }
+#rr-quote-saving.sline { color:#126346; font-weight:800 }
+#rr-quote-prompt.rr-quote-save { display:block; text-align:left; color:#174d84; min-height:44px; font-size:15px; font-weight:800; text-decoration:underline; text-underline-offset:3px }
+
+.rr-offer-links { display:flex; flex-wrap:wrap; align-items:center; gap:0 22px; margin:12px 0; }
+.rr-offer-links .rr-offer-link,.site-footer .rr-offer-links a { font-size:.9rem; line-height:1.4; text-decoration:underline; text-underline-offset:3px; color:#f6d18a; padding:10px 0; font-weight:700; }
+#rr-deal {
+  padding:0; margin:auto; max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px);
+  width:min(850px,calc(100% - 40px)); max-width:100%; overflow:auto; overscroll-behavior:contain;
+  border:none; background:#fff; color:#10182f; border-radius:26px; box-shadow:0 22px 90px #06103580;
+}
+#rr-deal::backdrop { background:rgba(7,12,39,.69); backdrop-filter:blur(5px) }
+html:has(#rr-deal[open]) { overflow:hidden }
+.rr-deal-grid { position:relative; display:grid; grid-template-columns:42% minmax(0,1fr) }
+.rr-deal-photo {
+  display:flex; flex-direction:column; justify-content:space-between; align-items:start;
+  position:relative; padding:26px 25px 34px; color:white; background:#1732bc;
+}
+#rr-deal[open] .rr-deal-photo {
+  background:linear-gradient(180deg,#080925a3,transparent 27%,transparent 48%,#19115e4a 58%,#130a9900 79%),
+    radial-gradient(ellipse 110% 42% at 110% 107%,#ff3987 1%,#aa23eeaa 53%,transparent 95%),
+    linear-gradient(0deg,#0839ee 0%,#1632ded9 18%,#3027b59c 29%,transparent 46%),url('/assets/img/hero-3.webp') 79% center/cover;
+}
+.rr-profile { display:flex; align-items:center; gap:11px; font:800 17px/1.25 var(--sans); text-shadow:0 1px 9px #0009 }
+.rr-location { display:block; margin-top:3px; font-size:13px; font-weight:600 }
+.rr-avatar {
+  display:block; height:48px; width:48px; padding:3px; border-radius:50%;
+  background:conic-gradient(#b538ff,#ff3878,#ffc948,#ff764a,#db30b7,#865bff,#b538ff);
+}
+#rr-deal[open] .rr-avatar::before {
+  content:""; display:block; width:100%; height:100%; border-radius:50%;
+  background:#0e1c30 url('/assets/img/mark.webp') center/85% no-repeat; box-shadow:inset 0 0 0 2px white;
+}
+.rr-deal-ticket { position:relative; width:100%; text-align:center; color:white }
+.rr-deal-amount { display:inline-block; position:relative; padding-right:42px; font:900 clamp(103px,14vw,128px)/.92 Arial,sans-serif; letter-spacing:-.095em; white-space:nowrap }
+.rr-deal-amount span { font-size:.56em; vertical-align:top; line-height:1.25; letter-spacing:-.05em; margin-left:5px }
+.rr-deal-amount i {
+  position:absolute; right:0; bottom:0; font:900 .28em/1 Arial,sans-serif;
+  background:#ffe35c; color:#151241; padding:.15em .31em; border-radius:.28em;
+  transform:rotate(-8deg); letter-spacing:-.04em; box-shadow:0 5px 18px #0a07523b;
+}
+.rr-glint { position:absolute; width:44px; top:-11%; left:-1%; transform:rotate(-8deg) }
+.rr-deal-caption { margin:19px 0 0; display:block; letter-spacing:-.03em; font:800 23px/1.2 var(--sans) }
+#rr-deal .rr-deal-close {
+  position:absolute; z-index:1; right:10px; top:10px; display:grid; place-items:center;
+  width:44px; height:44px; color:var(--navy); border-radius:50%; background:#f1f3f7;
+}
+#rr-deal .rr-deal-close:hover { background:#e3e8f3 }
+.rr-deal-copy { padding:42px 40px 19px; font-size:16px; line-height:1.46; min-width:0 }
+.rr-deal-brand { display:inline-flex; align-items:center; gap:7px; padding:6px 11px; border-radius:99px; color:#5531bf; background:#f0ebff; font-size:13px; font-weight:800 }
+#rr-deal-title { font:800 clamp(34px,4.5vw,42px)/1.04 var(--sans); letter-spacing:-.048em; margin:16px 0 12px; color:#10182f; text-wrap:balance }
+#rr-deal-title span { white-space:nowrap; color:#3051ed }
+@supports (background-clip:text) {
+  #rr-deal-title span { background:linear-gradient(100deg,#005bec,#6334dd 54%,#bd1480); background-clip:text; color:transparent }
+}
+#rr-deal-info { color:#414d65; margin-bottom:18px; font-size:16px }
+#rr-join label { letter-spacing:0; text-transform:none; line-height:1.45; font-size:14px; margin:0 }
+.rr-email-input { position:relative; margin-top:6px }
+.rr-email-input svg { position:absolute; top:50%; left:15px; transform:translateY(-50%); color:#53647e; pointer-events:none }
+#rr-join-email { border:1px solid #acb8cc; border-radius:13px; background:#fafbff; font-size:16px; color:#12233c; min-height:52px; padding-left:46px; width:100% }
+#rr-join-email:focus { border-color:#175bea; background:white; outline:3px solid #d8e6ff }
+#rr-permission { font-size:13px; margin:10px 0 15px; color:#35445b }
+#rr-deal .rr-apply,.rr-email-settings .rr-apply {
+  width:100%; font:800 16px/1.35 var(--sans); display:flex; justify-content:center; align-items:center;
+  padding:14px 15px; gap:10px; min-height:52px; border:0; border-radius:14px; cursor:pointer; color:white; background:#155bea; background-image:linear-gradient(100deg,#065bed,#3b42e3 55%,#7531d2); box-shadow:0 6px 14px #223ee02b;
+}
+#rr-deal .rr-apply svg { flex:none; color:white }
+#rr-deal .rr-apply:hover,.rr-email-settings .rr-apply:hover { filter:brightness(1.08) }
+.rr-apply:disabled { opacity:.68; cursor:wait }
+.rr-deal-terms { margin:13px 0 3px; color:#535f6f; text-align:center; line-height:1.5; font-size:13px }
+.rr-deal-terms a,.rr-email-settings a { text-decoration:underline; color:#204f83; text-underline-offset:3px }
+#rr-deal .rr-decline { width:100%; font-weight:700; font-size:14px; min-height:44px; color:#4e5d70; text-decoration:underline; text-underline-offset:3px }
+.rr-email-error { font-size:.94rem; color:#9f2515; margin:10px 0 }
+.rr-email-settings { max-width:660px; margin:0 auto; padding:54px 22px 98px }
+.rr-email-settings h1 { font-size:clamp(1.9rem,4vw,2.6rem); margin-bottom:16px }
+.rr-email-settings h2 { font-size:1.35rem; margin:32px 0 12px }
+.rr-email-settings p + p { margin-top:14px }
+.rr-email-settings form { margin:24px 0; background:white; border-radius:14px; border:1px solid var(--line); padding:22px }
+.rr-email-settings label { margin-top:0 }
+.rr-email-settings button { margin-top:14px }
+.rr-preview-note { font-weight:700; color:#2852a3; font-size:12px; margin:10px 0 }
+@media (max-width:740px) {
+  #rr-saving-bar { padding:0 42px 0 9px; min-height:46px }
+  #rr-saving-bar .rr-launch { font-size:14px; gap:7px; min-height:46px; padding:4px 0 }
+  #rr-saving-bar .rr-launch>svg { width:18px }
+  #rr-saving-bar .rr-bar-action { padding:8px 12px; gap:5px; margin:0; font-size:13px }
+  #rr-saving-bar .rr-wide-text { display:none }
+  #rr-deal { width:min(452px,calc(100% - 24px)); max-height:calc(100dvh - 24px); border-radius:18px }
+  .rr-deal-grid { display:block }
+  .rr-deal-photo { justify-content:center; min-height:149px; padding:17px 20px }
+  #rr-deal[open] .rr-deal-photo {
+    background:radial-gradient(ellipse 55% 78% at 0 122%,#ed2a9e,transparent),
+      linear-gradient(100deg,#1248ecfa 2%,#431acecc 26%,#240c7044 50%,transparent 68%),url('/assets/img/hero-3.webp') 74% 42%/cover;
+  }
+  .rr-profile { font-size:13px; gap:7px; margin-bottom:8px }
+  .rr-avatar { width:30px; height:30px; padding:2px }
+  .rr-location,.rr-glint { display:none }
+  .rr-deal-ticket { text-align:left; width:auto }
+  .rr-deal-amount { font-size:67px; padding-right:25px }
+  .rr-deal-caption { font-size:16px; margin-top:5px }
+  #rr-deal .rr-deal-close { right:9px; top:9px }
+  .rr-deal-copy { padding:22px 23px 9px }
+  .rr-deal-brand { display:none }
+  #rr-deal-title { font-size:clamp(1.7rem,7.4vw,2.05rem); margin:0 0 10px }
+  #rr-deal-info { font-size:15px; margin-bottom:12px }
+}
+@media (max-width:375px) {
+  #rr-saving-bar .rr-launch>svg,#rr-saving-bar .rr-bar-action svg { display:none }
+  #rr-saving-bar .rr-launch { font-size:13px }
+  #rr-saving-bar .rr-bar-action { font-size:12px; padding-inline:10px }
+  .rr-deal-copy { padding-inline:18px }
+}
+@media (max-height:650px) and (max-width:740px) {
+  .rr-deal-photo { display:none }
+  .rr-deal-copy { padding-top:26px }
+  #rr-deal-title { font-size:1.5rem; padding-right:18px }
+}
+@media (max-height:500px) { .rr-saving-visible .site-header { position:relative } }
+@media (prefers-reduced-motion:no-preference) {
+  #rr-deal[open] { animation:rr-invite .23s ease-out }
+  @keyframes rr-invite { from { opacity:0; transform:translateY(14px) } to { opacity:1; transform:translateY(0) } }
+}
+
+#rr-deal-title:focus { outline:none }
+#rr-promo-entry { border-top:1px dashed #bec8d3; padding-top:12px; margin-top:14px; scroll-margin-top:132px }
+#rr-promo-entry label { margin-top:0; font-weight:800; font-size:15px; letter-spacing:0; text-transform:none }
+#rr-promo-entry label span { font-size:14px; color:#516173; font-weight:500 }
+.rr-code-row { display:flex; gap:8px; align-items:stretch }
+#rr-code { min-width:0; width:100%; font-size:16px; border:1px solid #a1abb8; padding:10px 12px }
+#rr-code::placeholder { text-transform:none }
+#rr-use-code { background:#1957da; color:white; font:750 15px var(--sans); min-height:46px; border:0; border-radius:8px; padding:8px 18px; cursor:pointer }
+#rr-use-code:disabled { opacity:.65 }
+#rr-code-status { font-size:15px; color:#145b3d; font-weight:750; line-height:1.4; margin:0 }
+#rr-code-status.rr-code-error { color:#94281e }
+#rr-remove-code,#rr-copy-code { background:none; text-decoration:underline; text-underline-offset:3px; border:0; font:700 14px var(--sans); color:#164d83; min-height:44px; cursor:pointer }
+#rr-saving-bar[hidden],#rr-footer-open[hidden],#rr-quote-prompt[hidden],#rr-deal [hidden],#rr-promo-entry[hidden],#rr-promo-entry [hidden] { display:none!important }
+.rr-sample-mail { text-align:center; border:1.5px dashed #8469dc; border-radius:12px; margin:16px 0; padding:15px 10px 4px; background:#f5f4ff }
+.rr-sample-mail p { font-size:12px; font-weight:800; color:#5531bf; letter-spacing:.06em; text-transform:uppercase; margin-bottom:8px }
+#rr-demo-code { display:block; font:700 clamp(18px,4.8vw,25px) ui-monospace,monospace; letter-spacing:.035em; margin-top:7px; user-select:all }
+#rr-deal #rr-copy-code { color:#174f8c }
+/* Keep the end of the sticky quote reachable at laptop heights, even on
+   a long, mixed order. On phones the full quote remains in normal flow. */
+@media (min-width:901px) {
+  #quoteForm .summary-card {
+    max-height:calc(100vh - 104px); max-height:calc(100dvh - 104px);
+    overflow-y:auto; scrollbar-width:thin; scroll-padding-block:18px;
+  }
+  .rr-saving-visible #quoteForm .summary-card { max-height:calc(100vh - 150px); max-height:calc(100dvh - 150px) }
+  #quoteForm .sline { gap:14px }
+  #quoteForm .sline>span:last-child { text-align:right; max-width:49%; flex-shrink:0 }
+  #quoteForm .summary-card { scroll-margin-top:130px }
+}
+#rr-deal .rr-sample-mail a { color:#174f8c; font-size:14px; font-weight:700; text-decoration:underline; text-underline-offset:3px; padding:10px }

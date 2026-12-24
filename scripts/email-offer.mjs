@@ -1,0 +1,101 @@
+import {mkdirSync,readdirSync,readFileSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT);
+const template = readFileSync('email-offer.html','utf8');
+const permission = 'Email me Ray’s Rentals newsletters, promotions and event reminders.';
+const skip = new Set(['review/','tap/','thank-you/','agreement/','availability-requested/']);
+const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=4">
+<script src="/assets/js/email-offer.js?v=4" defer></script>`;
+const bar = `<div id="rr-saving-bar" hidden>
+  <button type="button" class="rr-launch" data-rr-open aria-haspopup="dialog" aria-controls="rr-deal">
+    <svg class="rr-tag" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6zM9 15l6-6"/><circle cx="9" cy="9" r=".55"/><circle cx="15" cy="15" r=".55"/></svg>
+    <svg class="rr-check" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
+    <span id="rr-saving-message">Save 10% on your rental<span class="rr-wide-text"> with email signup</span></span>
+    <span class="rr-bar-action"><span id="rr-saving-action">Get code</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+  </button>
+  <button type="button" id="rr-hide-offer" class="rr-hide-bar" aria-label="Dismiss savings banner">
+    <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+  </button>
+</div>`;
+const links = `<div class="rr-offer-links">
+  <button type="button" id="rr-footer-open" class="rr-offer-link" data-rr-open hidden>Get 10% off</button>
+  <a href="/email-preferences/">Email preferences &amp; unsubscribe</a>
+</div>`;
+const quoteRow = `<div class="sline" id="rr-quote-saving" hidden><span>Email offer · 10% off</span><span id="rr-quote-discount"></span></div>`;
+const entry = `<div id="rr-promo-entry" hidden>
+  <div id="rr-code-controls">
+    <label for="rr-code">Promo code <span>(optional)</span></label>
+    <div class="rr-code-row">
+      <input id="rr-code" placeholder="Enter your code" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="rr-code-status">
+      <button type="button" id="rr-use-code">Apply</button>
+    </div>
+    <button type="button" class="rr-quote-save" id="rr-quote-prompt" data-rr-open hidden>Email me a 10% code</button>
+  </div>
+  <p id="rr-code-status" role="status" aria-live="polite"></p>
+  <button type="button" id="rr-remove-code" hidden>Remove code</button>
+</div>`;
+const demoCode='Rays10';
+const sampleMail = `<div class="rr-sample-mail">
+  <p>Sample email · Ray’s Rentals</p>
+  <strong>Here’s your 10% code</strong>
+  <span id="rr-demo-code">${demoCode}</span>
+  <button id="rr-copy-code" type="button">Copy code</button>
+  <a href="/preview/email-offer/" target="_blank" rel="noopener">View full email</a>
+</div>`;
+function previewForm(html, id) {
+  if (!preview) return html;
+  return html.replace('id="'+id+'"','id="'+id+'" data-rr-preview')
+    .replace('<p class="rr-email-error"', '<p class="rr-preview-note">Preview only. No email will be sent or saved.</p>\n        <p class="rr-email-error"');
+}
+let count = 0;
+for (const file of readdirSync('out',{recursive:true})) {
+  if (!file.endsWith('index.html')) continue;
+  const page = file.replace(/index\.html$/,'');
+  if (skip.has(page)) continue;
+  const path = 'out/'+file;
+  let html = readFileSync(path,'utf8');
+  if (page === 'email-preferences/') {
+    writeFileSync(path,previewForm(html,'rr-unsubscribe'));
+    continue;
+  }
+  if (!html.includes('class="site-header"')) continue;
+  if (!page) {
+    // Keep the cooler and same-day messages near the trust strip instead
+    // of stacking two promotional strips above the homepage photo.
+    const promo = html.match(/<style>\s*#rr-promo\{[\s\S]*?<\/script>/)?.[0];
+    assert(promo && html.includes('<div class="trustbar">'));
+    html = html.replace(promo,'').replace('<div class="trustbar">',()=>promo+'\n<div class="trustbar">');
+  }
+  const isQuote = page === 'quote/';
+  const popup = previewForm(template,'rr-join').replace('{{permission}}',permission)
+    .replace('{{source}}','/'+page).replace('{{previewEmail}}',preview ? sampleMail : '')
+    .replace('{{next}}',isQuote ? 'Enter my code' : 'Build my quote');
+  html = html.replace('</head>',assets+'\n</head>')
+    .replace('</header>',bar+'\n</header>')
+    .replace('<div class="footer-bottom">',links+'\n<div class="footer-bottom">')
+    .replace('</body>',popup+'\n</body>');
+  if (isQuote) {
+    html = html.replace('<div class="quote-layout">','<div class="quote-layout" id="rr-start">')
+      .replace('<span id="s-subtotal">$0</span></div>', '$&\n          '+quoteRow)
+      .replace('<button class="btn btn-primary btn-block" type="submit"',entry+'\n          $&');
+    assert(html.includes('id="rr-promo-entry"'),'Missing promo code entry above Reserve');
+  }
+  assert(html.includes('id="rr-saving-bar"') && html.includes('id="rr-join"') && html.includes('id="rr-footer-open"'),file);
+  writeFileSync(path,html);
+  count++;
+}
+console.log('Ray’s Rentals signup on '+count+' pages'+(preview?' (simulated)':''));
+
+// Render the very same email template for owner review, exclusively on a
+// preview deployment. Never read a real mailing address or sender secret here.
+if (preview) {
+  const {messageFor} = await import('../rental-functions/rental-code.mjs');
+  const {html} = messageFor(demoCode,'Business mailing address pending');
+  const sample=html.replace('<body ', '<head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sample email | Ray’s Rentals</title></head><body ')
+    .replaceAll('https://raysrental.com/','/')
+    .replace(/href="\/quote\/\?utm_source=[^"]+"/,'href="/quote/?package=party60"')
+    .replace('>Dallas–Fort Worth<','>Dallas–Fort Worth · Email preview<');
+  mkdirSync('out/preview/email-offer',{recursive:true});
+  writeFileSync('out/preview/email-offer/index.html',sample);
+}

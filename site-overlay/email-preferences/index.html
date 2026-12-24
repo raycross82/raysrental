@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,follow">
+<title>Email preferences and 10% offer | Ray’s Rentals</title>
+<link rel="stylesheet" href="/assets/css/style.css?v=3">
+<link rel="stylesheet" href="/assets/css/email-offer.css?v=3">
+<script src="/assets/js/email-offer.js?v=3" defer></script>
+</head>
+<body>
+<header class="site-header"><div class="container nav-wrap"><a class="brand" href="/"><img src="/assets/img/logo.webp" alt="Ray’s Rentals" style="width:min(240px,78vw)"></a></div></header>
+<main class="rr-email-settings">
+  <h1>Email preferences</h1>
+  <p>To stop getting newsletters, promotions and event reminders from Ray’s Rentals, enter the email address you used to sign up. You can still receive updates about a quote or booking.</p>
+  <form id="rr-unsubscribe" name="rays-email-unsubscribes" method="post" data-netlify="true" netlify-honeypot="bot-field">
+    <input type="hidden" name="form-name" value="rays-email-unsubscribes">
+    <label hidden aria-hidden="true">Leave empty <input name="bot-field" tabindex="-1" autocomplete="off"></label>
+    <label for="rr-stop-email">Email address</label>
+    <input type="email" id="rr-stop-email" name="email" required autocomplete="email" autocapitalize="none" maxlength="254">
+    <p class="rr-email-error" role="alert" hidden></p>
+    <button class="rr-apply" type="submit"><span>Unsubscribe</span></button>
+  </form>
+  <p hidden tabindex="-1" role="status" id="rr-optout-done">We received your request to stop marketing emails.</p>
+  <p>You can also email <a href="mailto:raysrentals1@gmail.com?subject=Unsubscribe">raysrentals1@gmail.com</a> with “Unsubscribe” in the subject.</p>
+  <h2>How the 10% offer works</h2>
+  <p>New subscribers get 10% off the rental subtotal for one booking, including packages and tents. We calculate the discount after package pricing and any complimentary cooler. Delivery and separate setup fees are excluded.</p>
+  <p>Find your code in the email from Ray’s Rentals. Enter it under Promo code at the end of your quote and select Apply before reserving. We’ll check the offer and availability before confirming the total. A 25% deposit reserves your date after confirmation.</p>
+  <h2>How we use your email</h2>
+  <p>Joining is optional. A quote or booking alone does not sign you up. We use Netlify Forms to record your email, permission, signup page, time and reference, and to keep track of opt-out requests. We send the code to the address you enter. We keep a private signup record to limit repeat requests. Use the same email on your quote so we can verify your offer. We use your email for Ray’s Rentals newsletters, promotions and reminders.</p>
+  <p><a href="/quote/">Build a quote</a> &nbsp;·&nbsp; <a href="/">Return home</a></p>
+</main></body></html>

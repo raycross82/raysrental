@@ -711,6 +711,9 @@ document.querySelectorAll('.main-nav a').forEach(function(a){a.addEventListener(
       foot.appendChild(footRow('ag-sub', 'Equipment subtotal', fmt(sums.subtotal)));
       foot.appendChild(footRow('', q.pricingVersion === '3' ? 'Delivery / optional furniture setup' : 'Delivery & setup', '— quoted by location, Ray will confirm', 'ag-quoted'));
       if (q.discount > 0) foot.appendChild(footRow('', 'Package / promotion savings', '-' + fmt(q.discount)));
+      if (/^(?:Rays10|RAYS10-[A-F0-9]{12}) /.test(q.notes) && q.discount > 0) {
+        foot.appendChild(footRow('ag-sub', 'Rentals after savings', fmt(Math.round((sums.subtotal - q.discount) * 100) / 100)));
+      }
       text('ag-depnote', 'Your final total and 25% deposit will be confirmed by Ray before anything is due.');
     } else {
       foot.appendChild(footRow('ag-sub', 'Subtotal', fmt(sums.subtotal)));
