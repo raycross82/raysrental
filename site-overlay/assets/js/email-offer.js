@@ -12,7 +12,7 @@
   const dialog = get('rr-deal'), bar = get('rr-saving-bar'), quote = get('quoteForm');
   const entry = get('rr-promo-entry'), input = get('rr-code');
   const title = get('rr-deal-title'), info = get('rr-deal-info');
-  const initialTitle = title?.textContent, initialInfo = info?.textContent;
+  const initialTitle = title?.innerHTML, initialInfo = info?.textContent;
   const closedKey = 'rr:email:bar-closed';
   // No email, code or discount is persisted by the browser. A shopper can
   // open the email on a different device and apply it to an existing quote.
@@ -150,7 +150,7 @@
       else location.assign('/quote/#rr-start');
     });
     get('rr-retry').addEventListener('click',()=>{
-      title.textContent=initialTitle; info.textContent=initialInfo;
+      title.innerHTML=initialTitle; info.textContent=initialInfo;
       get('rr-next').hidden=true; form.hidden=false; address.focus();
     });
     get('rr-copy-code')?.addEventListener('click',async e=>{

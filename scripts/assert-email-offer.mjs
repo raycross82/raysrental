@@ -81,6 +81,7 @@ assert(quote.indexOf('id="rr-code"')>quote.indexOf('id="s-total"'));
 assert(quote.indexOf('id="rr-code"')<quote.indexOf('>Reserve This Quote'));
 assert(!read('assets/js/email-offer.js').includes('RAYS_GMAIL_APP_PASSWORD'));
 assert.deepEqual(readdirSync('rental-functions'),['rental-code.mjs']);
+for(const photo of ['hero-3.jpg','hero-3.webp','mark.png','mark.webp']) assert(existsSync('out/assets/img/'+photo));
 
 // In-memory conditional writes. Both the SMTP transport and recording the
 // signup are isolated from Netlify, including on production builds.

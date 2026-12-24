@@ -26,25 +26,39 @@ export function messageFor(code,postal) {
   const quote = site+'/quote/';
   const preferences = site+'/email-preferences/';
   const terms = 'One booking per new subscriber. Includes packages and tents. Delivery and separate setup fees are excluded.';
-  const steps = 'Choose your rentals, then enter this code in the Promo code box above Reserve This Quote and tap Apply.';
+  const steps = 'Pick your rentals. At the end of your quote, enter your code under “Promo code” and tap Apply.';
   const reason = 'You requested this offer when you signed up for Ray’s Rentals newsletters, promotions and event reminders.';
   return {
     subject:'Your 10% off code from Ray’s Rentals',
     text:['Thanks for joining Ray’s Rentals!','Save 10% on your next rental with this code',code,steps,
       'Build your quote at '+quote,terms,reason,'Unsubscribe at '+preferences,'Ray’s Rentals · '+postal].join('\n\n'),
-    html:`<!doctype html><html lang="en"><body style="margin:0;background:#f6f4ee;font:16px/1.55 Arial,sans-serif;color:#10233c">
-    <div style="max-width:520px;margin:24px auto;background:#fff;border:1px solid #e1e4ea">
-      <div style="padding:20px;background:#10233c;color:#ffd478;text-align:center;letter-spacing:3px;font:bold 19px Georgia,serif">RAY’S RENTALS</div>
-      <div style="padding:26px;text-align:center">
-        <h1 style="font:700 31px/1.15 Georgia,serif;margin:0 0 12px">Save 10% on your next rental</h1>
-        <p>Thanks for joining us! Here’s your personal promo code.</p>
-        <div style="display:inline-block;background:#fff3d1;border:1px dashed #c38d29;padding:14px 16px;font:bold 22px monospace;letter-spacing:1px;white-space:nowrap">${code}</div>
-        <p>${steps}</p>
-        <a href="${quote}" style="display:inline-block;text-decoration:none;background:#10233c;color:white;font-weight:bold;border-radius:8px;padding:14px 25px">Build my quote →</a>
-        <p style="font-size:14px;color:#495b72">${terms}</p>
-        <div style="border-top:1px solid #ddd;padding-top:14px;font-size:13px;color:#495b72">${reason}<br>
-          <a style="color:#174a7a" href="${preferences}">Unsubscribe</a><br>Ray’s Rentals · ${footer}</div>
-      </div></div></body></html>`
+    html:`<!doctype html><html lang="en"><body style="margin:0;background:#eef2fb;font:16px/1.5 Arial,sans-serif;color:#121b34">
+  <div style="display:none;max-height:0;overflow:hidden">Your personal promo code for tables, chairs, tents and more is inside.</div>
+  <div style="max-width:560px;margin:16px auto 28px;background:white;border:1px solid #dfe5f5;border-radius:24px;overflow:hidden">
+    <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="background:#204ad6;border-collapse:collapse">
+      <tr><td style="padding:22px 6% 28px;background-color:#204ad6;background-image:linear-gradient(103deg,#152bb9 0%,#3a21c4e8 31%,#5119c672 62%,#180e4f08 87%),url('${site}/assets/img/hero-3.jpg');background-size:cover;background-position:center 44%;color:white">
+        <table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse">
+          <tr><td style="border-radius:50%;background:#ffcb55;padding:3px"><img src="${site}/assets/img/mark.png" alt="" width="38" height="38" style="display:block;background:#10233c;border-radius:50%;border:1px solid white"></td>
+          <td style="padding-left:10px;color:white"><div style="font:bold 16px/1.25 Arial,sans-serif">Ray’s Rentals</div><div style="font:13px/1.35 Arial,sans-serif">Dallas–Fort Worth</div></td></tr>
+        </table>
+        <h1 style="color:white;font:900 68px/1 Arial,sans-serif;letter-spacing:-4px;margin:30px 0 0;white-space:nowrap">10% <span style="font:bold 26px/1 Arial,sans-serif;display:inline-block;letter-spacing:-1px;padding:6px 10px;border-radius:8px;background:#ffe35c;color:#151241;vertical-align:middle;transform:rotate(-7deg)">OFF</span></h1>
+        <div style="color:white;font:bold 23px/1.2 Arial,sans-serif;letter-spacing:-.6px;margin-top:6px">your next rental</div>
+      </td></tr>
+    </table>
+    <div style="padding:24px 6% 20px;text-align:center">
+      <h2 style="font:bold 26px/1.15 Arial,sans-serif;letter-spacing:-.8px;margin:0 0 18px">Thanks for joining us!</h2>
+      <div style="border:1.5px dashed #9481ec;border-radius:16px;padding:16px 8px;background:#f4f2ff">
+        <div style="font:bold 12px/1.5 Arial,sans-serif;color:#5324bd;letter-spacing:1.65px">YOUR PROMO CODE</div>
+        <div style="font:bold 24px/1.5 monospace;letter-spacing:1px;color:#19204b;white-space:nowrap">${code}</div>
+      </div>
+      <p style="margin:17px auto 18px;max-width:380px;color:#3d4966">${steps}</p>
+      <a href="${quote}" style="display:block;text-decoration:none;background-color:#0e56e4;background-image:linear-gradient(108deg,#095bec,#4439e9 60%,#742dd5);color:white;font:bold 17px/1.35 Arial,sans-serif;border-radius:14px;padding:15px 12px">Build my quote &nbsp; →</a>
+      <p style="font:13px/1.45 Arial,sans-serif;color:#52617e;margin:16px 0 20px">${terms}</p>
+      <div style="border-top:1px solid #e1e6ef;padding-top:15px;font:13px/1.5 Arial,sans-serif;color:#57627a">${reason}<br>
+        <a style="color:#2546bf;display:inline-block;padding:8px 0;text-decoration:underline" href="${preferences}">Unsubscribe</a><br>Ray’s Rentals · ${footer}</div>
+    </div>
+  </div>
+</body></html>`
   };
 }
 

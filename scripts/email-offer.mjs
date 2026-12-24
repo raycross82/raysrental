@@ -5,13 +5,13 @@ const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT)
 const template = readFileSync('email-offer.html','utf8');
 const permission = 'Email me Ray’s Rentals newsletters, promotions and event reminders.';
 const skip = new Set(['review/','tap/','thank-you/','agreement/','availability-requested/']);
-const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=2">
-<script src="/assets/js/email-offer.js?v=2" defer></script>`;
+const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=3">
+<script src="/assets/js/email-offer.js?v=3" defer></script>`;
 const bar = `<div id="rr-saving-bar" hidden>
   <button type="button" class="rr-launch" data-rr-open aria-haspopup="dialog" aria-controls="rr-deal">
-    <svg class="rr-tag" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/></svg>
+    <svg class="rr-tag" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6zM9 15l6-6"/><circle cx="9" cy="9" r=".55"/><circle cx="15" cy="15" r=".55"/></svg>
     <svg class="rr-check" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
-    <span id="rr-saving-message">Save 10% on your rental<span class="rr-wide-text"> when you join our email list</span></span>
+    <span id="rr-saving-message">Save 10% on your rental<span class="rr-wide-text"> with email signup</span></span>
     <span class="rr-bar-action"><span id="rr-saving-action">Get code</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
   </button>
   <button type="button" id="rr-hide-offer" class="rr-hide-bar" aria-label="Dismiss savings banner">
@@ -95,7 +95,7 @@ if (preview) {
   const sample=html.replace('<body ', '<head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sample email | Ray’s Rentals</title></head><body ')
     .replaceAll('https://raysrental.com/','/')
     .replace('href="/quote/"','href="/quote/?package=party60"')
-    .replace('>RAY’S RENTALS<','>RAY’S RENTALS · PREVIEW<');
+    .replace('>Dallas–Fort Worth<','>Dallas–Fort Worth · Email preview<');
   mkdirSync('out/preview/email-offer',{recursive:true});
   writeFileSync('out/preview/email-offer/index.html',sample);
 }
