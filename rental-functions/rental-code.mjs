@@ -1,6 +1,6 @@
 // Explicit customer requests only. This endpoint cannot send an arbitrary message
 // or return a real voucher to the browser during signup.
-import { createHash, randomBytes, randomInt } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { getStore } from '@netlify/blobs';
 import nodemailer from 'nodemailer';
 
@@ -11,19 +11,17 @@ export const config = {
 const site = 'https://raysrental.com';
 const sender = 'raysrentals1@gmail.com';
 const permission = 'Email me Ray’s Rentals newsletters, promotions and event reminders.';
-const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const promoCode = 'Rays10';
+const tested = 'settings/sender-accepted';
 const digest = value => createHash('sha256').update(value).digest('hex');
-const normalize = code => code.toUpperCase().replace(/[\s-]/g,'');
 const reference = ()=>'RAYS10-'+randomBytes(6).toString('hex').toUpperCase();
-const randomBlock = () => Array.from({length:4},()=>alphabet[randomInt(alphabet.length)]).join('');
-const newCode = ()=>'RAYS-'+randomBlock()+'-'+randomBlock();
 const response = (status,data={ok:false}) => Response.json(data,{status,headers:{
   'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'
 }});
 
 export function messageFor(code,postal) {
   const footer = postal.replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const quote = site+'/quote/';
+  const quote = site+'/quote/?utm_source=raysrentals&utm_medium=email&utm_campaign=welcome10';
   const preferences = site+'/email-preferences/';
   const terms = 'One booking per new subscriber. Includes packages and tents. Delivery and separate setup fees are excluded.';
   const steps = 'Pick your rentals. At the end of your quote, enter your code under “Promo code” and tap Apply.';
@@ -33,7 +31,7 @@ export function messageFor(code,postal) {
     text:['Thanks for joining Ray’s Rentals!','Save 10% on your next rental with this code',code,steps,
       'Build your quote at '+quote,terms,reason,'Unsubscribe at '+preferences,'Ray’s Rentals · '+postal].join('\n\n'),
     html:`<!doctype html><html lang="en"><body style="margin:0;background:#eef2fb;font:16px/1.5 Arial,sans-serif;color:#121b34">
-  <div style="display:none;max-height:0;overflow:hidden">Your personal promo code for tables, chairs, tents and more is inside.</div>
+  <div style="display:none;max-height:0;overflow:hidden">Your 10% promo code for tables, chairs, tents and more is inside.</div>
   <div style="max-width:560px;margin:16px auto 28px;background:white;border:1px solid #dfe5f5;border-radius:24px;overflow:hidden">
     <table role="presentation" cellspacing="0" cellpadding="0" width="100%" style="background:#204ad6;border-collapse:collapse">
       <tr><td style="padding:22px 6% 28px;background-color:#204ad6;background-image:linear-gradient(103deg,#152bb9 0%,#3a21c4e8 31%,#5119c672 62%,#180e4f08 87%),url('${site}/assets/img/hero-3.jpg');background-size:cover;background-position:center 44%;color:white">
@@ -52,7 +50,7 @@ export function messageFor(code,postal) {
         <div style="font:bold 24px/1.5 monospace;letter-spacing:1px;color:#19204b;white-space:nowrap">${code}</div>
       </div>
       <p style="margin:17px auto 18px;max-width:380px;color:#3d4966">${steps}</p>
-      <a href="${quote}" style="display:block;text-decoration:none;background-color:#0e56e4;background-image:linear-gradient(108deg,#095bec,#4439e9 60%,#742dd5);color:white;font:bold 17px/1.35 Arial,sans-serif;border-radius:14px;padding:15px 12px">Build my quote &nbsp; →</a>
+      <a href="${quote.replaceAll('&','&amp;')}" style="display:block;text-decoration:none;background-color:#0e56e4;background-image:linear-gradient(108deg,#095bec,#4439e9 60%,#742dd5);color:white;font:bold 17px/1.35 Arial,sans-serif;border-radius:14px;padding:15px 12px">Build my quote &nbsp; →</a>
       <p style="font:13px/1.45 Arial,sans-serif;color:#52617e;margin:16px 0 20px">${terms}</p>
       <div style="border-top:1px solid #e1e6ef;padding-top:15px;font:13px/1.5 Arial,sans-serif;color:#57627a">${reason}<br>
         <a style="color:#2546bf;display:inline-block;padding:8px 0;text-decoration:underline" href="${preferences}">Unsubscribe</a><br>Ray’s Rentals · ${footer}</div>
@@ -90,19 +88,38 @@ export async function record(email,source,ref) {
 const validEmail = email => email.length<=254 && email.split('@')[0].length<=64 &&
   /^[a-z0-9_][a-z0-9_+%'-]*(?:\.[a-z0-9_+%'-]+)*@(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(email);
 
+async function enabled({store,password,postal}) {
+  return !!(password && postal && postal.length<=350 && await store.get(tested)==='yes');
+}
+
 export async function handle(body,services) {
-  const {store,save,send,postal,password,now} = services;
   if (body?.action === 'check') {
-    if (typeof body.code!=='string' || body.code.length>32) return response(422);
-    const code=normalize(body.code);
-    if (!/^RAYS[A-HJ-NP-Z2-9]{8}$/.test(code)) return response(422);
-    const ref=await store.get('codes/'+digest(code),{type:'text'});
-    return /^RAYS10-[A-F0-9]{12}$/.test(ref||'') ? response(200,{reference:ref}) : response(422);
+    if (typeof body.code!=='string' || body.code.length>32 ||
+        body.code.trim().toLowerCase()!==promoCode.toLowerCase()) return response(422);
+    // Shared code. A same-tab signup can supply its receipt number. Ray
+    // checks subscriber eligibility and prior use before booking, even if
+    // a customer used a different phone to retrieve the welcome email.
+    const ref=typeof body.reference==='string' && /^RAYS10-[A-F0-9]{12}$/.test(body.reference) ? body.reference : promoCode;
+    return response(200,{reference:ref});
+  }
+  const {store,save,send,postal,password,now} = services;
+  if (body?.action==='owner-test') {
+    if (body.website || typeof body.email!=='string' || body.email.trim().toLowerCase()!==sender) return response(422);
+    if (!password) return response(503,{ok:false,reason:'setup'});
+    // The only recipient is the sending mailbox. Never put it on the
+    // subscriber list. Permit at most one attempt per production deploy.
+    const lock=await store.set('owner-tests/'+services.deployId,'requested',{onlyIfNew:true});
+    if (!lock.modified) return response(429);
+    const mail=messageFor(promoCode,postal || 'Test copy for the owner only');
+    mail.subject='[Owner test] '+mail.subject;
+    await send(sender,mail,password);
+    await store.set(tested,'yes');
+    return response(200,{ok:true});
   }
   if (body?.action!=='request' || body.website || typeof body.email!=='string') return response(422);
   const email=body.email.trim().toLowerCase();
   if (!validEmail(email)) return response(422);
-  if (!password || !postal || postal.length>350) return response(503);
+  if (!await enabled(services)) return response(503);
   const source=typeof body.source==='string' && body.source.length<=180 && /^\/(?:[a-z0-9-]+\/)*$/.test(body.source) ? body.source : '/';
 
   // Private lookup cache. The owner's Netlify Forms inbox remains the list
@@ -112,32 +129,38 @@ export async function handle(body,services) {
   const previous=existing?.data;
   if (previous && now-previous.last<60000) return response(429);
   if (previous && now-previous.start<86400000 && previous.count>=3) return response(429);
-  const offer=previous || {reference:reference(),code:newCode(),registered:false};
+  const offer=previous || {reference:reference(),registered:false};
   if (!previous || now-offer.start>=86400000) { offer.start=now;offer.count=0; }
   offer.count++;
   offer.last=now;
   const lock=await store.setJSON(key,offer,existing ? {onlyIfMatch:existing.etag} : {onlyIfNew:true});
   if (!lock.modified) return response(429);
-  const lookup='codes/'+digest(normalize(offer.code));
-  const created=await store.set(lookup,offer.reference,{onlyIfNew:true});
-  if (!created.modified && await store.get(lookup,{type:'text'})!==offer.reference) {
-    throw new Error('Code collision');
-  }
   if (!offer.registered) {
     await save(email,source,offer.reference);
     offer.registered=true;
     if (!(await store.setJSON(key,offer,{onlyIfMatch:lock.etag})).modified) throw new Error('Registration conflict');
   }
   // Retries deliver the same code and never create a second offer.
-  await send(email,messageFor(offer.code,postal),password);
-  return response(200,{ok:true});
+  await send(email,messageFor(promoCode,postal),password);
+  return response(200,{ok:true,reference:offer.reference});
 }
 
 export default async function handler(request,context) {
   const url=new URL(request.url);
-  if (request.method!=='POST') return response(405);
+  if (!['GET','POST'].includes(request.method)) return response(405);
   if (!['https://raysrental.com','https://www.raysrental.com'].includes(url.origin) ||
-      context.deploy?.context!=='production' || request.headers.get('origin')!==url.origin) return response(403);
+      context.deploy?.context!=='production' || context.deploy.published===false) return response(403);
+  const services = {
+    get store(){return getStore({name:'rays-rental-email-offers',consistency:'strong'});},
+    save:record,send:deliver,now:Date.now(),deployId:context.deploy.id,
+    get postal(){return Netlify.env.get('RAYS_MAILING_ADDRESS')?.trim();},
+    get password(){return Netlify.env.get('RAYS_GMAIL_APP_PASSWORD')?.replace(/\s/g,'');}
+  };
+  if (request.method==='GET') {
+    try { return response(200,{signup:await enabled(services)}); }
+    catch { return response(200,{signup:false}); }
+  }
+  if (request.headers.get('origin')!==url.origin) return response(403);
   if (request.headers.get('content-type')?.split(';')[0]!=='application/json') return response(415);
   if (Number(request.headers.get('content-length'))>2048) return response(413);
   let body;
@@ -147,12 +170,7 @@ export default async function handler(request,context) {
     body=JSON.parse(raw);
   } catch { return response(400); }
   try {
-    return await handle(body,{
-      store:getStore({name:'rays-rental-email-offers',consistency:'strong'}),
-      save:record,send:deliver,now:Date.now(),
-      postal:Netlify.env.get('RAYS_MAILING_ADDRESS')?.trim(),
-      password:Netlify.env.get('RAYS_GMAIL_APP_PASSWORD')?.replace(/\s/g,'')
-    });
+    return await handle(body,services);
   } catch {
     // SMTP and Netlify errors can include the address. Never echo or log them.
     console.error('Rental email service could not complete the request.');

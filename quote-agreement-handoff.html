@@ -65,7 +65,7 @@
     // Check the cooler first. The email offer is for rental charges only,
     // after package and complimentary cooler savings. No delivery fees here.
     var subtotal = gross - discount;
-    var reference = /^RAYS10-[A-F0-9]{12}$/.test(values.emailOffer || '') ? values.emailOffer : '';
+    var reference = /^(?:Rays10|RAYS10-[A-F0-9]{12})$/.test(values.emailOffer || '') ? values.emailOffer : '';
     var savings = reference ? Math.round(subtotal * 10) / 100 : 0;
     return {qty:qty, discount:Math.round((discount + savings) * 100) / 100,
       freeCooler:eligible, included:!!(pkg && pkg.coolers), subtotal:subtotal,

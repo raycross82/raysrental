@@ -16,7 +16,7 @@ const claim = 'RAYS10-0123456789AB';
 assert.equal(existsSync('out/preview/email-offer/index.html'),preview);
 if (preview) {
   const sample=read('preview/email-offer/index.html');
-  assert(sample.includes('noindex,nofollow') && sample.includes('RAYS-DEMO-2026') && !sample.includes('https://raysrental.com'));
+  assert(sample.includes('noindex,nofollow') && sample.includes('Rays10') && !sample.includes('https://raysrental.com'));
 }
 assert.match(forms,/name="rays-email-signups"[^>]*data-netlify="true"/);
 for (const name of ['email','consent','permission','source','reference','bot-field']) {
@@ -37,7 +37,7 @@ for (const path of readdirSync('out',{recursive:true}).filter(f=>f.endsWith('.ht
   assert.equal(signup.match(/required/g)?.length,1);
   assert(!html.includes('{{permission}}') && !html.includes('{{previewEmail}}'));
   assert.equal(html.includes('data-rr-preview'),preview);
-  assert.equal(html.includes('RAYS-DEMO-2026'),preview);
+  assert.equal(html.includes('id="rr-demo-code">Rays10'),preview);
   assert.equal(html.includes('id="rr-code"'),path==='quote/index.html');
   pages++;
 }
@@ -60,8 +60,8 @@ const cases = [
   [{'10x20':1},300,270,false], [{tables:1,chairs:2,'20x40':1},764,687.6,false]
 ];
 for (const [items,sub,total,cooler] of cases) {
-  for (const emailOffer of ['', 'RAYS10', claim]) {
-    const expected = emailOffer === claim ? total : sub;
+  for (const emailOffer of ['', 'INVALID', 'Rays10', claim]) {
+    const expected = emailOffer === claim || emailOffer === 'Rays10' ? total : sub;
     const data = {...items,emailOffer,name:'Sample Guest',phone:'2145550100',date:'2027-05-01'};
     const offer = handoff.promotion(data);
     assert.equal(offer.total,expected);
@@ -86,7 +86,7 @@ for(const photo of ['hero-3.jpg','hero-3.webp','mark.png','mark.webp']) assert(e
 // In-memory conditional writes. Both the SMTP transport and recording the
 // signup are isolated from Netlify, including on production builds.
 const cache=new Map(),sent=[],signups=[];
-function write(key,data,condition) {
+function write(key,data,condition={}) {
   const prior=cache.get(key);
   if (condition.onlyIfNew && prior || condition.onlyIfMatch && condition.onlyIfMatch!==prior?.etag) return {modified:false};
   const etag=String(Number(prior?.etag||0)+1);
@@ -97,7 +97,7 @@ const services={
   store:{set:write,setJSON:write,get:async key=>cache.get(key)?.data,
     getWithMetadata:async key=>structuredClone(cache.get(key)||null)},
   save:async (...args)=>signups.push(args),send:async (to,mail)=>sent.push({to,mail}),
-  postal:'Example Mailing Address & Company',password:'test-transport-only',now:Date.now()
+  deployId:'test-id',postal:'Example Mailing Address & Company',password:'test-transport-only',now:Date.now()
 };
 const request={action:'request',email:'Test+one@Example.com',source:'/quote/'};
 assert.equal((await handle(request,{...services,password:''})).status,503);
@@ -107,15 +107,33 @@ for(const email of ['bad@domain','aa\r\nBcc: bb@cc.com','a@aa.org,b@bb.org']) {
 }
 assert.equal((await handle({...request,website:'not-empty'},services)).status,422);
 assert.equal(sent.length,0);
+assert.equal((await handle(request,services)).status,503);
+const inbox={action:'owner-test',email:'raysrentals1@gmail.com'};
+const testMail=[];
+const ownerServices={...services,postal:'',send:async (to,mail)=>testMail.push({to,mail})};
+assert.equal((await handle({...inbox,email:'somebody@example.com'},ownerServices)).status,422);
+assert.equal((await handle(inbox,{...ownerServices,password:''})).status,503);
+assert.equal((await handle(inbox,{...ownerServices,deployId:'failed',send:async()=>{throw Error('Authentication failed');}}).catch(()=>null)),null);
+assert.equal((await handle(request,services)).status,503);
+assert.equal(testMail.length,0);
+assert.equal((await handle(inbox,ownerServices)).status,200);
+assert.equal((await handle(inbox,ownerServices)).status,429);
+assert.equal(testMail.length,1);
+assert.equal(testMail[0].to,inbox.email);
+assert.match(testMail[0].mail.subject,/Owner test/);
+assert.match(testMail[0].mail.text,/Rays10/);
+assert.equal((await handle(request,ownerServices)).status,503);
+assert.equal(signups.length,0);
 const req=new Request('https://raysrental.com/api/rental-code',{method:'POST',
   headers:{Origin:'https://raysrental.com','Content-Type':'application/json'},body:JSON.stringify(request)});
 assert.equal((await handler(req,{deploy:{context:'deploy-preview'}})).status,403);
 assert.equal((await handler(new Request(req,{headers:{Origin:'https://example.com'}}),{deploy:{context:'production'}})).status,403);
 const results=await Promise.all([handle(request,services),handle(request,services)]);
 assert.deepEqual(results.map(r=>r.status).sort(),[200,429]);
-assert.deepEqual(await results.find(r=>r.ok).json(),{ok:true});
+assert.deepEqual(await results.find(r=>r.ok).json(),{ok:true,reference:signups[0][2]});
 assert.equal(signups.length,1);assert.equal(sent.length,1);
-const code=sent[0].mail.text.match(/RAYS-[A-Z2-9]{4}-[A-Z2-9]{4}/)[0];
+const code='Rays10';
+assert(sent[0].mail.text.includes(code));
 assert(sent[0].mail.html.includes(code) && sent[0].mail.html.includes('Address &amp; Company'));
 assert(sent[0].mail.text.includes('/email-preferences/') && sent[0].mail.html.includes('https://raysrental.com/quote/'));
 assert.equal(sent[0].to,request.email.toLowerCase());
@@ -124,10 +142,14 @@ const mime=await nodemailer.createTransport({streamTransport:true,buffer:true}).
   from:'sender@example.com',to:sent[0].to,...messageFor(code,services.postal)
 });
 assert.match(mime.message.toString(),/multipart\/alternative/i);
-const valid=await handle({action:'check',code:code.toLowerCase().replaceAll('-',' ')},services);
-const realRef=(await valid.json()).reference;
-assert.equal(realRef,signups[0][2]);
-for (const bad of ['RAYS10','RAYS-DEMO-2026','RAYS-0000-0000',realRef]) {
+const realRef=signups[0][2];
+assert.match(realRef,/^RAYS10-[A-F0-9]{12}$/);
+for (const valid of ['Rays10','rays10','  RAYS10  ']) {
+  const check={action:'check',code:valid};
+  assert.equal((await (await handle(check,services)).json()).reference,code);
+  assert.equal((await (await handle({...check,reference:realRef},services)).json()).reference,realRef);
+}
+for (const bad of ['RAYS-10','RAYS-DEMO-2026','RAYS-0000-0000','Rays 10','Rays100',realRef]) {
   assert.equal((await handle({action:'check',code:bad},services)).status,422);
 }
 services.now+=61000;
@@ -139,7 +161,12 @@ await assert.rejects(handle(request,{...services,send:async()=>{throw new Error(
 services.now+=61000;
 assert.equal((await handle(request,services)).status,429);
 
-function simulate({demo=false,stop=false,cart=false}={}) {
+assert.equal((await handle({...request,email:'test2@example.net'},services)).status,200);
+assert.equal(signups.length,2);
+assert.notEqual(signups[1][2],realRef);
+assert(sent[2].mail.text.includes(code));
+
+function simulate({demo=false,stop=false,cart=false,owner=false,enabled=true}={}) {
   const nodes={},requests=[],destinations=[],storage=new Map();
   function node(id) {
     return nodes[id] ??= {
@@ -149,28 +176,30 @@ function simulate({demo=false,stop=false,cart=false}={}) {
       scrollIntoView(){},appendChild(){},reset(){},hasAttribute:()=>demo,setAttribute(){},removeAttribute(){}
     };
   }
-  node('rr-demo-code').textContent='RAYS-DEMO-2026';
+  node('rr-demo-code').textContent='Rays10';
   const form=node(stop?'rr-unsubscribe':'rr-join');
   form.hidden=false;
   form.elements={email:{value:request.email,focus(){}},'bot-field':{value:''},source:{value:'/'}};
   const win={rrQuoteHandoff:handoff,addEventListener(){}};
   const env={window:win,clearTimeout,setTimeout,AbortController,URLSearchParams,
-    matchMedia:()=>({matches:true}),location:{hash:'#'+claim,search:'',assign:url=>destinations.push(url)},
+    matchMedia:()=>({matches:true}),location:{hash:owner ? '#test-rays10' : '#'+claim,search:'',assign:url=>destinations.push(url)},
     document:{body:node('body'),querySelectorAll:sel=>sel==='[data-rr-open]'?[node('launch')]:[],
       getElementById:id=>(stop && id==='rr-join')||(!cart && id==='quoteForm')?null:node(id),
       querySelector:sel=>node(sel.replace(/^#/,'')),createElement:()=>node('new')},
     sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},
     fetch:async (url,opts)=>{
+      if (opts.method==='GET') {assert(!stop && !demo && !owner); return Response.json({signup:enabled});}
       assert.equal(opts.method,'POST');
       const body=stop ? Object.fromEntries(new URLSearchParams(opts.body)):JSON.parse(opts.body);
       requests.push(body);
+      if (owner) return Response.json({ok:false,reason:'setup'},{status:503});
       if (requests.length===1) return {ok:false,status:503};
       if (stop) { assert.equal(url,'/'); return {ok:true}; }
       assert.equal(url,'/api/rental-code');
-      return body.action==='check' ? handle(body,services) : Response.json({ok:true});
+      return body.action==='check' ? handle(body,services) : Response.json({ok:true,reference:realRef});
     }};
   runInNewContext(read('assets/js/email-offer.js'),env);
-  if (!stop) node('launch').click();
+  if (!stop && !owner && enabled) node('launch').click();
   if (cart) {
     node('q-chairs').value='40';
     node('q-chairs').dataset={price:'2.5',name:'Chair'};
@@ -197,7 +226,7 @@ assert.equal(s.destinations.length,0);
 assert.equal(s.node('q-chairs').value,'40');
 assert.equal(s.node('f-total').value,'$100 + delivery');
 assert.equal(s.win.rrEmailOffer.reference(),'');
-s.node('rr-code').value='RAYS10';
+s.node('rr-code').value='RAYS11';
 await s.node('rr-use-code').click();
 assert.equal(s.node('f-total').value,'$100 + delivery');
 assert.equal(s.win.rrEmailOffer.ready(),false);
@@ -209,7 +238,7 @@ assert.equal(s.node('rr-quote-discount').textContent,'−$10');
 assert(s.node('f-items').value.includes(realRef) && s.node('f-items').value.includes('Complimentary cooler'));
 assert(!s.node('f-items').value.includes(code));
 assert.equal(s.node('f-deposit').value,'To be confirmed');
-assert.equal(s.storage.size,0);
+assert.deepEqual([...s.storage.values()],[realRef]);
 s.node('rr-remove-code').click();
 assert.equal(s.node('f-total').value,'$100 + delivery');
 const demo=simulate({demo:true});
@@ -217,13 +246,33 @@ await demo.send();demo.node('rr-continue').click();
 assert.equal(demo.requests.length,0);
 assert.deepEqual(demo.destinations,['/quote/#rr-start']);
 const dc=simulate({demo:true,cart:true});
-dc.node('rr-code').value='rays-demo-2026';
+dc.node('rr-code').value='rays10';
 await dc.node('rr-use-code').click();
 assert.equal(dc.node('f-total').value,'$90 + delivery');
 assert.equal(dc.requests.length,0);
+const gated=simulate({cart:true,enabled:false});
+const owner=simulate({cart:true,owner:true});
+assert(owner.node('rr-deal').open);
+assert.equal(owner.requests.length,0);
+owner.fields.email.value=inbox.email;
+await owner.send();
+assert.equal(owner.requests[0].action,'owner-test');
+assert.match(owner.node('.rr-email-error').textContent,/isn’t connected/);
+assert.equal(owner.node('rr-next').hidden,true);
+await new Promise(resolve=>setTimeout(resolve,0));
+assert.equal(s.node('rr-saving-bar').hidden,false);
+assert.equal(gated.node('rr-saving-bar').hidden,true);
+assert.equal(gated.node('launch').hidden,true);
+assert.equal(gated.node('rr-promo-entry').hidden,false);
+gated.node('rr-code').value='RaYs10';
+await gated.node('rr-use-code').click();
+assert.equal(gated.node('f-total').value,'$100 + delivery');
+await gated.node('rr-use-code').click();
+assert.equal(gated.node('f-total').value,'$90 + delivery');
+assert(gated.node('f-items').value.includes('Rays10'));
 const optout=simulate({stop:true});
 await optout.send();await optout.send();
 assert.equal(optout.requests[1]['form-name'],'rays-email-unsubscribes');
 assert(!optout.requests[1].reference);
 assert.equal(optout.node('rr-optout-done').hidden,false);
-console.log('Email codes passed on '+pages+' pages, 24 pricing cases, mail rendering, manual apply/remove, retries, throttling, opt-out and demo isolation.');
+console.log('Email codes passed on '+pages+' pages, 32 pricing cases, gated signup, owner test, mail rendering, manual apply/remove, retries, throttling, opt-out and demo isolation.');
