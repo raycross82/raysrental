@@ -1,0 +1,34 @@
+<dialog id="rr-deal" aria-labelledby="rr-deal-title" aria-describedby="rr-deal-info">
+  <div class="rr-deal-grid">
+    <div class="rr-deal-photo" aria-hidden="true">
+      <div class="rr-deal-ticket">
+        <span class="rr-deal-amount">10<span>%</span> <i>off</i></span>
+        <span class="rr-deal-caption">Your next rental</span>
+      </div>
+    </div>
+    <button class="rr-deal-close" type="button" aria-label="Close offer" data-rr-close autofocus>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+    <div class="rr-deal-copy">
+      <p class="rr-deal-brand">Ray’s Rentals</p>
+      <h2 id="rr-deal-title">Get 10% off your rental</h2>
+      <p id="rr-deal-info">Sign up once and see your savings in your quote right away.</p>
+      <form name="rays-email-signups" id="rr-join" method="post" action="/">
+        <input type="hidden" name="form-name" value="rays-email-signups">
+        <input type="hidden" name="source" value="{{source}}">
+        <input type="hidden" name="permission" value="{{permission}}">
+        <input type="hidden" name="reference">
+        <label hidden aria-hidden="true">Leave empty <input type="text" name="bot-field" tabindex="-1" autocomplete="off"></label>
+        <label for="rr-join-email" class="rr-address-label">Email address</label>
+        <input type="email" id="rr-join-email" name="email" autocomplete="email" autocapitalize="none" spellcheck="false" inputmode="email" placeholder="you@example.com" maxlength="254" required>
+        <label class="rr-optin"><input name="consent" type="checkbox" value="yes" required><span>{{permission}} Unsubscribe anytime.</span></label>
+        <p class="rr-email-error" role="alert" hidden></p>
+        <button type="submit" class="rr-apply"><span>{{button}}</span>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </button>
+        <p class="rr-deal-terms">One booking per new subscriber. Delivery and separate setup fees excluded. <a href="/email-preferences/" target="_blank" rel="noopener">Offer terms &amp; privacy</a></p>
+        <button type="button" class="rr-decline" data-rr-close>Continue without a discount</button>
+      </form>
+    </div>
+  </div>
+</dialog>

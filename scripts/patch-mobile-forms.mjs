@@ -24,7 +24,15 @@ cart = cart.replace('  // preselect package', `  // Add the linked tent to a new
 assert(cart.includes("if(q>0){items.push"));
 cart = cart.replace('var items=[],sub=pkgPrice;', "var items=[],sub=pkgPrice,values={package:pkg.value};\n    qtyIds.forEach(function(id){ values[id]=$('#q-'+id).value; });\n    var offer=window.rrQuoteHandoff.promotion(values);");
 cart = cart.replace("if(q>0){items.push({name:el.dataset.name,qty:q,line:q*p});sub+=q*p;}", "if(id==='coolers' && offer.freeCooler){\n        items.push({name:'Complimentary cooler',qty:1,line:0});\n        q=Math.max(0,q-1);\n      }\n      if(q>0){items.push({name:el.dataset.name,qty:q,line:q*p});sub+=q*p;}");
-cart = cart.replace('sub:sub,delivery:delivery,total:sub,deposit:Math.round(sub*25)/100', 'sub:offer.total,delivery:delivery,total:offer.total,deposit:Math.round(offer.total*25)/100');
+cart = cart.replace('var offer=window.rrQuoteHandoff.promotion(values);',
+  "values.emailOffer=window.rrEmailOffer ? window.rrEmailOffer.reference() : '';\n    var offer=window.rrQuoteHandoff.promotion(values);");
+cart = cart.replace('sub:sub,delivery:delivery,total:sub,deposit:Math.round(sub*25)/100', 'sub:offer.subtotal,offer:offer,delivery:delivery,total:offer.total,deposit:Math.round(offer.total*25)/100');
+cart = cart.replace("$('#f-total').value=", `if (s.offer.emailSavings) {
+      $('#f-items').value+='; '+s.offer.reference+' (10% off rentals, -'+fmt(s.offer.emailSavings)+', verify signup)';
+    }
+    if (window.rrEmailOffer) window.rrEmailOffer.updateQuote(s.offer);
+    $('#f-total').value=`);
+cart = cart.replace("  // Add the linked tent", "  window.rrRefreshQuote=renderSummary;\n  // Add the linked tent");
 cart = cart.replace("$('#s-deposit').textContent=fmt(s.deposit);", "$('#s-deposit').textContent=s.delivery?'Confirmed with delivery':fmt(s.deposit);\n    $('#delivery-note').hidden=!s.delivery;");
 cart = cart.replace("$('#s-balance').textContent=fmt(s.total-s.deposit);", "$('#s-balance').textContent=s.delivery?'Confirmed with delivery':fmt(s.total-s.deposit);");
 // Carry the same pending-delivery status into the request sent to Ray.

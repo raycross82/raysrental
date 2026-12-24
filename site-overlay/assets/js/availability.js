@@ -35,6 +35,8 @@
     if (!form.reportValidity()) return;
     var data = new FormData(form);
     var details = String(data.get('items') || '').trim() || 'Please help me choose rentals.';
+    var offer = window.rrEmailOffer && window.rrEmailOffer.reference();
+    if (offer) details += ' ' + offer + ' (10% off rentals, subject to signup verification).';
     data.set('items', 'Availability inquiry (not a booking). ' + details);
     // Optional on tent pages; blank (no preference) or absent elsewhere adds nothing.
     var sidewall = String(data.get('sidewallPreference') || '').trim();
