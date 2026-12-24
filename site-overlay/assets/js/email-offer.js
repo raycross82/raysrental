@@ -28,6 +28,13 @@
   // No email, code or discount is persisted by the browser. A shopper can
   // open the email on a different device and apply it to an existing quote.
   let reference = '', checking = false, sending = false;
+  let receipt = '';
+  if (!stop && !ownerTest && !demo) {
+    try {
+      const saved=sessionStorage.getItem(receiptKey);
+      if (/^RAYS10-[A-F0-9]{12}$/.test(saved || '')) receipt=saved;
+    } catch (_) {}
+  }
   const clean = s => s.trim().toLowerCase();
   function view(el) {
     el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
@@ -38,6 +45,7 @@
     try {
       const response = await fetch(url,{method:'POST',headers:{'Content-Type':type},body,signal:controller.signal});
       if (response.status === 429) return {wait:true};
+      if (response.status === 409 && url!=='/') return response.json();
       if (response.status === 422) return {invalid:true};
       if (ownerTest && response.status===503) return response.json();
       if (!response.ok) throw new Error('Unavailable');
@@ -67,21 +75,61 @@
       view(entry);
     }
   }
-  function open() {
+  function offerLabels() {
+    const saved=!!receipt && !demo;
+    get('rr-saving-message').textContent=saved ? 'Your 10% code is ready' : 'Save 10% on your first rental';
+    get('rr-saving-action').textContent=saved ? 'View code' : 'Get code';
+    get('rr-footer-open').textContent=saved ? 'View my code' : 'Get 10% off';
+    if (quote) get('rr-quote-prompt').textContent=saved ? 'View my code' : 'Get 10% off my first rental';
+  }
+  function forgetReceipt() {
+    receipt='';
+    try { sessionStorage.removeItem(receiptKey); } catch (_) {}
+    offerLabels();
+  }
+  let loading=false;
+  async function open() {
     if (reference) {
       const next = Array.from(quote.querySelectorAll('input[required],#i-city,select[required]')).find(el=>!el.value.trim());
       view(next ? next.closest('fieldset') : quote.querySelector('.summary-card'));
       return;
     }
+    if (loading) return;
+    if (receipt && !form.hidden) {
+      loading=true;
+      try {
+        const saved=await api({action:'recall',reference:receipt});
+        if (reference) return;
+        if (saved.ok || saved.review) showReceipt(saved);
+        else if (saved.join) forgetReceipt();
+      } catch (_) { /* The signup form still works for a retry. */ }
+      finally { loading=false; }
+    }
     if (!dialog.open) { dialog.showModal(); dialog.scrollTop=0; }
   }
-  function showReceipt() {
+  function showReceipt(result) {
     form.hidden=true;
     get('rr-next').hidden=false;
-    title.textContent = demo ? 'Your sample email' : 'Check your inbox';
-    info.textContent = demo ? 'Try this sample code in the Promo code box at the end of your quote.' :
-      'Find the email from Ray’s Rentals, then enter your code at the end of your quote and tap Apply. Check spam or Promotions if it’s missing.';
-    if (ownerTest) info.textContent='Gmail accepted the test email. Look for “[Owner test]” in the sending inbox. Check All Mail and Spam, too.';
+    title.textContent=demo ? 'Your sample email' : 'Your code is ready';
+    info.textContent=demo ? 'Try this sample code in the Promo code box at the end of your quote.' :
+      'Enter this code under Promo code at the end of your quote, then tap Apply.';
+    if (ownerTest) {
+      title.textContent='Check your inbox';
+      info.textContent='Gmail accepted the test email. Look for “[Owner test]” in the sending inbox. Check All Mail and Spam, too.';
+    } else if (!demo) {
+      get('rr-receipt').hidden=!!result.review;
+      if (result.review) {
+        title.textContent='Check with Ray';
+        info.textContent='For help with a first-rental offer or a signed request, contact Ray at (469) 654-4110.';
+        get('rr-continue').textContent='Continue to quote';
+      } else {
+        get('rr-demo-code').textContent=result.code;
+        get('rr-copy-code').textContent='Copy code';
+        if (result.mailed) info.textContent+=' We also emailed a copy.';
+        if (result.owner) info.textContent+=' Owner test only. You’re excluded from campaigns.';
+        if (quote) get('rr-continue').textContent='Enter my code';
+      }
+    }
     if (dialog.open) { title.focus(); dialog.scrollTop=0; }
   }
   function status(text, bad) {
@@ -111,8 +159,7 @@
     else launch.setAttribute('aria-haspopup','dialog');
     get('rr-footer-open').textContent=value ? 'Continue with 10% off' : 'Get 10% off';
     if (!value) {
-      get('rr-saving-message').textContent='Save 10% on your rental';
-      get('rr-saving-action').textContent='Get code';
+      offerLabels();
       status('');
     }
     window.rrRefreshQuote?.();
@@ -120,7 +167,7 @@
   async function apply() {
     if (checking || reference) return;
     const code=clean(input.value);
-    if (!code) { status('Enter the code from your email.',true); input.focus(); return; }
+    if (!code) { status('Enter your newsletter code.',true); input.focus(); return; }
     const button=get('rr-use-code');
     checking=true;
     input.readOnly=true;
@@ -128,13 +175,22 @@
     button.textContent='Checking…';
     status('');
     try {
-      let receipt='';
-      try { receipt=sessionStorage.getItem(receiptKey) || ''; } catch (_) {}
       const res=demo ? {reference:code===clean(get('rr-demo-code').textContent) ? 'Rays10' : ''} :
         await api({action:'check',code,reference:receipt});
       if (res.wait) { status('Give it a minute before trying again.',true); return; }
-      if (!/^(?:Rays10|RAYS10-[A-F0-9]{12})$/.test(res.reference || '')) {
-        status('That code didn’t match. Check the email from Ray’s Rentals.',true); return;
+      if (res.join || res.review) {
+        forgetReceipt();
+        if (res.review) status('Contact Ray at (469) 654-4110 to review a first-rental offer. Clear the code to continue without it.',true);
+        else {
+          status('Join with your email on this device, then tap Apply.',true);
+          get('rr-quote-prompt').focus({preventScroll:true});
+        }
+        get('rr-next').hidden=true; form.hidden=false;
+        title.innerHTML=initialTitle; info.textContent=initialInfo;
+        return;
+      }
+      if (!(demo && res.reference==='Rays10') && !/^RAYS10-[A-F0-9]{12}$/.test(res.reference || '')) {
+        status('That code didn’t match. Check your newsletter code.',true); return;
       }
       setReference(res.reference);
       get('rr-remove-code').focus({preventScroll:true});
@@ -164,6 +220,7 @@
       else location.assign('/quote/#rr-start');
     });
     get('rr-retry').addEventListener('click',()=>{
+      if (receipt) forgetReceipt();
       title.innerHTML=initialTitle; info.textContent=initialInfo;
       get('rr-next').hidden=true; form.hidden=false; address.focus();
     });
@@ -191,16 +248,14 @@
       get('clearAll').addEventListener('click',()=>{ if (!checking) setReference(''); });
     }
     function enableSignup() {
+      if (receipt) offerLabels();
       document.querySelectorAll('[data-rr-open]').forEach(button=>{button.hidden=false;});
       banner();
       window.addEventListener('pageshow',banner);
       if (location.hash==='#save10') open();
     }
-    if (demo) enableSignup();
-    else if (ownerTest) open();
-    else fetch('/api/rental-code',{method:'GET',cache:'no-store'})
-      .then(r=>r.ok ? r.json() : null).then(state=>{ if (state?.signup===true) enableSignup(); })
-      .catch(()=>{}); // Never block the quote or promise an unavailable email.
+    if (ownerTest) open();
+    else enableSignup();
 
   }
 
@@ -213,7 +268,7 @@
       error.hidden=false; error.textContent='Check your email address and try again.'; address.focus(); return;
     }
     sending=true; submit.disabled=true; address.readOnly=true;
-    label.textContent=stop ? 'Saving…' : 'Sending…';
+    label.textContent=ownerTest ? 'Sending…' : 'Saving…';
     try {
       let result={ok:true};
       if (!demo) {
@@ -234,19 +289,27 @@
         return;
       }
       if (!result.ok) throw new Error('Not confirmed');
+      if (!demo && !stop && !ownerTest && !result.review &&
+          (!/^RAYS10-[A-F0-9]{12}$/.test(result.reference || '') || !result.code)) throw new Error('Incomplete signup');
       form.reset();
       if (stop) {
         form.hidden=true; get('rr-optout-done').hidden=false; get('rr-optout-done').focus();
       } else {
         if (!demo && !ownerTest && /^RAYS10-[A-F0-9]{12}$/.test(result.reference || '')) {
-          try { sessionStorage.setItem(receiptKey,result.reference); } catch (_) {}
+          receipt=result.reference;
+          try { sessionStorage.setItem(receiptKey,receipt); } catch (_) {}
+          offerLabels();
+          if (result.joined && typeof gtag==='function') {
+            try { gtag('event','newsletter_signup',{method:'email'}); } catch (_) {}
+          }
         }
-        showReceipt();
+        showReceipt(result);
       }
     } catch (_) {
       error.hidden=false;
       error.textContent=stop ? 'Please try again or email Ray below.' :
-        'We couldn’t confirm the email. Try again or keep building your quote.';
+        ownerTest ? 'We couldn’t confirm the test email. Check your Gmail settings.' :
+        'We couldn’t confirm your signup. Please try again in a minute or continue with your quote.';
     } finally {
       sending=false; submit.disabled=false; address.readOnly=false; label.textContent=original;
     }
