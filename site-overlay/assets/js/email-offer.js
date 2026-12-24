@@ -1,216 +1,211 @@
 (function () {
   'use strict';
-  var byId = function (id) { return document.getElementById(id); };
-  var form = byId('rr-join') || byId('rr-unsubscribe');
+  const get = id => document.getElementById(id);
+  const form = get('rr-join') || get('rr-unsubscribe');
   if (!form) return;
-  var demo = form.hasAttribute('data-rr-preview');
-  var key = demo ? 'rr:preview:claim' : 'rr:email:claim';
-  var closedKey = 'rr:email:bar-closed';
-  var valid = /^RAYS10-[A-F0-9]{12}$/;
-  function read(name) {
-    try { return sessionStorage.getItem(name) || ''; } catch (_) { return ''; }
-  }
-  function store(name, value) {
-    try {
-      if (value) sessionStorage.setItem(name, value);
-      else sessionStorage.removeItem(name);
-      return true;
-    } catch (_) { return false; }
-  }
-  // Only an opaque reference is kept for this tab. No address in a URL, in
-  // analytics or in browser storage. Ray matches this ID before confirming.
-  var reference = valid.test(read(key)) ? read(key) : '';
-  var fragment = location.hash.slice(1);
-  if (valid.test(fragment) && byId('quoteForm')) {
-    reference = fragment;
-    store(key, reference);
-    try { history.replaceState(null, '', location.pathname + location.search + '#rr-start'); } catch (_) {}
-  }
-  var bar = byId('rr-saving-bar'), dialog = byId('rr-deal');
-  var quote = byId('quoteForm'), quick = byId('availabilityForm');
-  var message = byId('rr-saving-message'), action = byId('rr-saving-action');
-  var submit = form.querySelector('button[type=submit]');
-  var label = submit.querySelector('span'), originalLabel = label.textContent;
-  var error = form.querySelector('.rr-email-error'), busy = false;
-  var currentAddress = '', candidate = '';
-  var optout = form.id === 'rr-unsubscribe';
-
+  const demo = form.hasAttribute('data-rr-preview');
+  const error = form.querySelector('.rr-email-error');
+  const submit = form.querySelector('button[type=submit]');
+  const label = submit.querySelector('span'), original = label.textContent;
+  const address = form.elements.email;
+  const stop = form.id === 'rr-unsubscribe';
+  const dialog = get('rr-deal'), bar = get('rr-saving-bar'), quote = get('quoteForm');
+  const entry = get('rr-promo-entry'), input = get('rr-code');
+  const title = get('rr-deal-title'), info = get('rr-deal-info');
+  const initialTitle = title?.textContent, initialInfo = info?.textContent;
+  const closedKey = 'rr:email:bar-closed';
+  // No email, code or discount is persisted by the browser. A shopper can
+  // open the email on a different device and apply it to an existing quote.
+  let reference = '', checking = false, sending = false;
+  const clean = s => s.toUpperCase().replace(/[\s-]/g,'');
   function view(el) {
-    if (!el) return;
     el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'});
   }
+  async function post(url, type, body) {
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(),20000);
+    try {
+      const response = await fetch(url,{method:'POST',headers:{'Content-Type':type},body,signal:controller.signal});
+      if (response.status === 429) return {wait:true};
+      if (response.status === 422) return {invalid:true};
+      if (!response.ok) throw new Error('Unavailable');
+      if (url === '/') return {ok:true};
+      return await response.json();
+    } finally { clearTimeout(timer); }
+  }
+  const api = data => post('/api/rental-code','application/json',JSON.stringify(data));
   function showBar(visible) {
     bar.hidden = !visible;
-    document.body.classList.toggle('rr-saving-visible', visible);
+    document.body.classList.toggle('rr-saving-visible',visible);
   }
-  function showClaim() {
-    if (!bar || !reference) return;
-    bar.classList.add('rr-saved');
-    message.textContent = '10% off applied';
-    action.textContent = quote ? 'Pick rentals' : quick ? 'Check my date' : 'Get quote';
-    var prompt = byId('rr-quote-prompt');
-    if (prompt) prompt.hidden = true;
-    var footer = byId('rr-footer-open');
-    if (footer) footer.textContent = 'Use my 10% off';
-    showBar(true);
+  function banner() {
+    let closed = false;
+    try { closed = sessionStorage.getItem(closedKey) === '1'; } catch (_) {}
+    showBar(!closed);
+  }
+  function focusEntry() {
+    view(entry);
+    input.focus({preventScroll:true});
+  }
+  function open() {
+    if (reference) {
+      const next = Array.from(quote.querySelectorAll('input[required],#i-city,select[required]')).find(el=>!el.value.trim());
+      view(next ? next.closest('fieldset') : quote.querySelector('.summary-card'));
+      return;
+    }
+    if (!dialog.open) { dialog.showModal(); dialog.scrollTop=0; }
+  }
+  function showReceipt() {
+    form.hidden=true;
+    get('rr-next').hidden=false;
+    title.textContent = demo ? 'Your sample email' : 'Check your inbox';
+    info.textContent = demo ? 'Try this sample code in the Promo code box at the end of your quote.' :
+      'Find the email from Ray’s Rentals, then enter your code at the end of your quote and tap Apply. Check spam or Promotions if it’s missing.';
+    if (dialog.open) { title.focus(); dialog.scrollTop=0; }
+  }
+  function status(text, bad) {
+    const el=get('rr-code-status');
+    el.textContent=text;
+    el.classList.toggle('rr-code-error',!!bad);
   }
   function updateQuote(offer) {
-    if (!quote) return;
-    var row = byId('rr-quote-saving'), note = byId('rr-quote-active');
-    var amount = '$' + offer.emailSavings.toFixed(2).replace(/\.00$/, '');
-    row.hidden = !offer.emailSavings;
-    byId('rr-quote-discount').textContent = '−' + amount;
-    note.hidden = !offer.reference;
-    if (!offer.reference) return;
-    note.textContent = 'RAYS10 applied. Ray will verify your signup before confirming the booking.';
-    message.textContent = offer.emailSavings ? 'You save ' + amount : '10% off applied';
-    action.textContent = offer.emailSavings ? 'Reserve' : 'Pick rentals';
+    const savings = offer.emailSavings;
+    const amount = '$'+savings.toFixed(2).replace(/\.00$/,'');
+    get('rr-quote-saving').hidden=!savings;
+    get('rr-quote-discount').textContent='−'+amount;
+    if (reference) {
+      get('rr-saving-message').textContent=savings ? 'You save '+amount : '10% code applied';
+      get('rr-saving-action').textContent=savings ? 'Reserve' : 'Pick rentals';
+      status(savings ? '10% off applied. You save '+amount+' on rentals.' : 'Code applied. Add rentals to see your 10% savings.');
+    }
   }
-  function startQuote() {
-    if (quote) {
-      if (byId('rr-quote-saving').hidden) view(quote);
-      else {
-        var next = Array.from(quote.querySelectorAll('input[required],#i-city,select[required]'))
-          .find(function (input) { return !input.value.trim(); });
-        view(next ? next.closest('fieldset') : quote.querySelector('.summary-card'));
+  function setReference(value) {
+    reference=value;
+    input.value='';
+    get('rr-code-controls').hidden=!!value;
+    get('rr-remove-code').hidden=!value;
+    bar.classList.toggle('rr-saved',!!value);
+    const launch=bar.querySelector('[data-rr-open]');
+    if (value) launch.removeAttribute('aria-haspopup');
+    else launch.setAttribute('aria-haspopup','dialog');
+    get('rr-footer-open').textContent=value ? 'Continue with 10% off' : 'Get 10% off';
+    if (!value) {
+      get('rr-saving-message').textContent='Save 10% on your rental';
+      get('rr-saving-action').textContent='Get code';
+      status('');
+    }
+    window.rrRefreshQuote?.();
+  }
+  async function apply() {
+    if (checking || reference) return;
+    const code=clean(input.value);
+    if (!code) { status('Enter the code from your email.',true); input.focus(); return; }
+    const button=get('rr-use-code');
+    checking=true;
+    input.readOnly=true;
+    button.disabled=true;
+    button.textContent='Checking…';
+    status('');
+    try {
+      const res=demo ? {reference:code===clean(get('rr-demo-code').textContent) ? 'RAYS10-000000000000' : ''} :
+        await api({action:'check',code});
+      if (res.wait) { status('Give it a minute before trying again.',true); return; }
+      if (!/^RAYS10-[A-F0-9]{12}$/.test(res.reference || '')) {
+        status('That code didn’t match. Check the email from Ray’s Rentals.',true); return;
       }
-    } else if (quick && !quick.hidden) {
-      view(quick);
-    } else {
-      location.assign('/quote/#' + (read(key) === reference ? 'rr-start' : reference));
+      setReference(res.reference);
+      get('rr-remove-code').focus({preventScroll:true});
+    } catch (_) {
+      status('We couldn’t check your code. Try again or clear it to continue.',true);
+    } finally {
+      checking=false;
+      input.readOnly=false;
+      button.disabled=false;
+      button.textContent='Apply';
     }
   }
-  function openOffer() {
-    if (reference) { startQuote(); return; }
-    if (!dialog.open) {
-      dialog.showModal();
-      dialog.scrollTop = 0;
-    }
-  }
-  function fail(text) {
-    error.hidden = false;
-    error.textContent = text;
-  }
-  function makeReference() {
-    var bytes = crypto.getRandomValues(new Uint8Array(6));
-    return 'RAYS10-' + Array.from(bytes, function (n) {return n.toString(16).padStart(2, '0');}).join('').toUpperCase();
-  }
-  function complete() {
-    if (optout) {
-      store(key, '');
-      form.hidden = true;
-      var done = byId('rr-optout-done');
-      done.hidden = false;
-      done.focus();
-      return;
-    }
-    reference = candidate;
-    store(key, reference);
-    store(closedKey, '');
-    var continueNow = dialog.open;
-    if (continueNow) dialog.close();
-    form.reset();
-    currentAddress = '';
-    showClaim();
-    if (window.rrRefreshQuote) window.rrRefreshQuote();
-    // An in-progress quote or availability request is never reloaded.
-    if (continueNow) {
-      if (!quote) startQuote();
-      else view(byId('rr-quote-saving').hidden ? quote : quote.querySelector('.summary-card'));
-    }
-  }
-
-  if (!optout) {
+  if (!stop) {
     if (!dialog || typeof dialog.showModal !== 'function') return;
-    window.rrEmailOffer = {reference:function(){ return reference; },updateQuote:updateQuote};
-    document.querySelectorAll('[data-rr-open]').forEach(function (button) {
-      button.hidden = false;
-      button.addEventListener('click',openOffer);
+    document.querySelectorAll('[data-rr-open]').forEach(button=>{
+      button.hidden=false;
+      button.addEventListener('click',open);
     });
-    dialog.querySelectorAll('[data-rr-close]').forEach(function (button) {
-      button.addEventListener('click', function () { dialog.close(); });
-    });
-    dialog.addEventListener('click', function (event) {
-      if (event.target === dialog) dialog.close();
-    });
-    byId('rr-hide-offer').addEventListener('click', function () {
-      store(closedKey, '1');
+    dialog.querySelectorAll('[data-rr-close]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
+    dialog.addEventListener('click',e=>{ if(e.target===dialog) dialog.close(); });
+    get('rr-hide-offer').addEventListener('click',()=>{
+      try { sessionStorage.setItem(closedKey,'1'); } catch (_) {}
       showBar(false);
     });
-    showClaim();
-    showBar(!read(closedKey));
-    if (location.hash === '#save10' && !reference) openOffer();
-    if (quote && reference && (fragment === 'rr-start' || valid.test(fragment))) {
-      requestAnimationFrame(function () { view(quote); });
-    }
-    // The browser can restore an older page from the back/forward cache.
-    window.addEventListener('pageshow', function (event) {
-      if (event.persisted && read(key) !== reference) {
-        reference = valid.test(read(key)) ? read(key) : '';
-        if (reference) showClaim();
-        else {
-          bar.classList.remove('rr-saved');
-          message.textContent = 'Save 10% on your rental';
-          action.textContent = 'Claim offer';
-          byId('rr-footer-open').textContent = 'Get 10% off';
-          if (byId('rr-quote-prompt')) byId('rr-quote-prompt').hidden = false;
-        }
-        if (window.rrRefreshQuote) window.rrRefreshQuote();
-      }
-      showBar(!read(closedKey));
+    get('rr-continue').addEventListener('click',()=>{
+      dialog.close();
+      if (quote) focusEntry();
+      else location.assign('/quote/#rr-start');
     });
+    get('rr-retry').addEventListener('click',()=>{
+      title.textContent=initialTitle; info.textContent=initialInfo;
+      get('rr-next').hidden=true; form.hidden=false; address.focus();
+    });
+    get('rr-copy-code')?.addEventListener('click',async e=>{
+      const button=e.currentTarget;
+      try {
+        await navigator.clipboard.writeText(get('rr-demo-code').textContent);
+        button.textContent='Code copied';
+      } catch (_) { button.textContent='Select the code above to copy'; }
+    });
+    if (quote) {
+      entry.hidden=false;
+      window.rrEmailOffer={reference:()=>reference, updateQuote, ready:()=>{
+        if (checking) { status('Checking your code…'); return false; }
+        if (!reference && input.value.trim()) {
+          status('Tap Apply to check your code or clear it to continue.',true);
+          focusEntry(); return false;
+        }
+        return true;
+      }};
+      get('rr-use-code').addEventListener('click',apply);
+      input.addEventListener('keydown',e=>{ if(e.key==='Enter') { e.preventDefault(); apply(); } });
+      input.addEventListener('input',()=>status(''));
+      get('rr-remove-code').addEventListener('click',()=>{ setReference(''); input.focus(); });
+      get('clearAll').addEventListener('click',()=>{ if (!checking) setReference(''); });
+    }
+    banner();
+    window.addEventListener('pageshow',banner);
+    if (location.hash==='#save10') open();
   }
 
-  form.addEventListener('submit', async function (event) {
+  form.addEventListener('submit',async event=>{
     event.preventDefault();
-    if (busy || !form.reportValidity()) return;
-    error.hidden = true;
-    var fields = form.elements;
-    var email = fields.email.value.trim();
-    if (fields['bot-field'].value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
-      fail('Check your email address and try again.');
-      fields.email.focus();
-      return;
+    if (sending || !form.reportValidity()) return;
+    error.hidden=true;
+    const email=address.value.trim();
+    if (form.elements['bot-field'].value || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254) {
+      error.hidden=false; error.textContent='Check your email address and try again.'; address.focus(); return;
     }
-    var body = new URLSearchParams({'form-name':fields['form-name'].value, email:email, 'bot-field':''});
-    if (!optout) {
-      if (!fields.consent.checked) { fail('Please confirm that you want to receive emails.'); return; }
-      // Retry with the same reference after an interrupted response.
-      if (currentAddress !== email) { candidate = makeReference(); currentAddress = email; }
-      body.set('consent','yes');
-      body.set('permission',fields.permission.value);
-      body.set('reference',candidate);
-      body.set('source',fields.source.value);
-    }
-    busy = true;
-    submit.disabled = true;
-    fields.email.readOnly = true;
-    if (!optout) fields.consent.disabled = true;
-    label.textContent = 'Saving…';
-    var controller = new AbortController();
-    var timer = setTimeout(function () { controller.abort(); }, 15000);
-    var saved = false;
+    sending=true; submit.disabled=true; address.readOnly=true;
+    label.textContent=stop ? 'Saving…' : 'Sending…';
     try {
-      // Deploy previews demonstrate the discount without collecting test addresses.
+      let result={ok:true};
       if (!demo) {
-        var response = await fetch('/', {
-          method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'},
-          body:body.toString(), signal:controller.signal
-        });
-        if (!response.ok) throw new Error('Request failed');
+        result = stop ? await post('/','application/x-www-form-urlencoded',new URLSearchParams({
+          'form-name':'rays-email-unsubscribes',email,'bot-field':''
+        }).toString()) : await api({action:'request',email,source:form.elements.source.value,website:''});
       }
-      saved = true;
+      if (result.wait || result.invalid) {
+        error.hidden=false;
+        error.textContent=result.wait ? 'Please wait a minute before trying again.' : 'Please check your email address.';
+        return;
+      }
+      if (!result.ok) throw new Error('Not confirmed');
+      form.reset();
+      if (stop) {
+        form.hidden=true; get('rr-optout-done').hidden=false; get('rr-optout-done').focus();
+      } else showReceipt();
     } catch (_) {
-      fail(optout ? 'We couldn’t confirm your request. Try again or email Ray below.' :
-        'We couldn’t confirm your signup. Please retry or continue without the discount.');
+      error.hidden=false;
+      error.textContent=stop ? 'Please try again or email Ray below.' :
+        'We couldn’t confirm the email. Try again or keep building your quote.';
     } finally {
-      clearTimeout(timer);
-      busy = false;
-      submit.disabled = false;
-      fields.email.readOnly = false;
-      if (!optout) fields.consent.disabled = false;
-      label.textContent = originalLabel;
+      sending=false; submit.disabled=false; address.readOnly=false; label.textContent=original;
     }
-    if (saved) complete();
   });
 })();

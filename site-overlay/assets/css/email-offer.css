@@ -33,8 +33,8 @@
 .rr-saving-visible :is(#quoteForm,#availabilityForm,#rr-start,#quoteForm .summary-card,#quoteForm fieldset,#rental-tents,#rr-cooler-offer,#tent-quote),
 .rr-saving-visible #quoteForm :is(input,select,textarea),.rr-saving-visible #availabilityForm :is(input,select,textarea) { scroll-margin-top:126px }
 #rr-quote-saving.sline { color:#126346; font-weight:800 }
-#rr-quote-prompt.rr-quote-save { color:#174d84; min-height:44px; font-size:15px; font-weight:800; text-decoration:underline; text-underline-offset:3px }
-#rr-quote-active { font-size:.87rem; font-weight:700; margin:10px 0; color:#145b3d }
+#rr-quote-prompt.rr-quote-save { display:block; text-align:left; color:#174d84; min-height:44px; font-size:15px; font-weight:800; text-decoration:underline; text-underline-offset:3px }
+
 .rr-offer-links { display:flex; flex-wrap:wrap; align-items:center; gap:0 22px; margin:12px 0; }
 .rr-offer-links .rr-offer-link,.site-footer .rr-offer-links a { font-size:.9rem; line-height:1.4; text-decoration:underline; text-underline-offset:3px; color:#f6d18a; padding:10px 0; font-weight:700; }
 #rr-deal {
@@ -69,8 +69,7 @@ html:has(#rr-deal[open]) { overflow:hidden }
 #rr-deal-info { color:#415067; margin-bottom:18px }
 #rr-join label { letter-spacing:0; text-transform:none; line-height:1.45; font-size:14px; margin:0 }
 #rr-join-email { border:1px solid #9aa5b3; background:white; font-size:16px; color:#12233c; min-height:50px; margin:6px 0 0; box-shadow:0 2px 3px #172a4305 }
-#rr-join .rr-optin { display:flex; align-items:start; gap:10px; margin:14px 0 18px; cursor:pointer; font-weight:500; color:#35445b }
-.rr-optin input { flex:none; width:19px; height:19px; padding:0; margin-top:1px; accent-color:#193961 }
+#rr-permission { font-size:14px; margin:12px 0 18px; color:#35445b }
 #rr-deal .rr-apply,.rr-email-settings .rr-apply {
   width:100%; font:800 16px/1.35 var(--sans); display:flex; justify-content:center; align-items:center;
   padding:14px 15px; gap:10px; min-height:52px; border:0; border-radius:9px; cursor:pointer; background:#10243f; color:white;
@@ -108,7 +107,6 @@ html:has(#rr-deal[open]) { overflow:hidden }
   .rr-deal-brand { font-size:10px }
   #rr-deal-title { font-size:clamp(1.55rem,6vw,1.85rem); margin:9px 0 }
   #rr-deal-info { font-size:15px; margin-bottom:12px }
-  #rr-join .rr-optin { margin:12px 0 14px }
 }
 @media (max-width:375px) {
   #rr-saving-bar .rr-launch>svg,#rr-saving-bar .rr-bar-action svg { display:none }
@@ -126,3 +124,21 @@ html:has(#rr-deal[open]) { overflow:hidden }
   #rr-deal[open] { animation:rr-invite .23s ease-out }
   @keyframes rr-invite { from { opacity:0; transform:translateY(14px) } to { opacity:1; transform:translateY(0) } }
 }
+
+#rr-deal-title:focus { outline:none }
+#rr-promo-entry { border-top:1px dashed #bec8d3; padding-top:12px; margin-top:14px; scroll-margin-top:132px }
+#rr-promo-entry label { margin-top:0; font-weight:800; font-size:15px; letter-spacing:0; text-transform:none }
+#rr-promo-entry label span { font-size:14px; color:#516173; font-weight:500 }
+.rr-code-row { display:flex; gap:8px; align-items:stretch }
+#rr-code { min-width:0; width:100%; font-size:16px; border:1px solid #a1abb8; text-transform:uppercase; padding:10px 12px }
+#rr-code::placeholder { text-transform:none }
+#rr-use-code { background:var(--navy); color:white; font:750 15px var(--sans); min-height:46px; border:0; border-radius:8px; padding:8px 18px; cursor:pointer }
+#rr-use-code:disabled { opacity:.65 }
+#rr-code-status { font-size:15px; color:#145b3d; font-weight:750; line-height:1.4; margin:0 }
+#rr-code-status.rr-code-error { color:#94281e }
+#rr-remove-code,#rr-copy-code { background:none; text-decoration:underline; text-underline-offset:3px; border:0; font:700 14px var(--sans); color:#164d83; min-height:44px; cursor:pointer }
+#rr-quote-prompt[hidden],#rr-deal [hidden],#rr-promo-entry[hidden],#rr-promo-entry [hidden] { display:none!important }
+.rr-sample-mail { text-align:center; border:1px dashed #ba933d; border-radius:12px; margin:16px 0; padding:15px 10px 4px; background:#fff4d8 }
+.rr-sample-mail p { font-size:12px; font-weight:800; color:#70511b; letter-spacing:.06em; text-transform:uppercase; margin-bottom:8px }
+#rr-demo-code { display:block; font:700 clamp(18px,4.8vw,25px) ui-monospace,monospace; letter-spacing:.035em; margin-top:7px; user-select:all }
+#rr-deal #rr-copy-code { color:#174f8c }

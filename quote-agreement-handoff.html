@@ -250,6 +250,7 @@
     if (sending) { ev.preventDefault(); return; }
 
     ev.preventDefault();
+    if (window.rrEmailOffer && !window.rrEmailOffer.ready()) return;
     form.elements.name.value = form.elements.name.value.trim();
     var digits = phoneInput.value.replace(/\D/g,'');
     phoneInput.setCustomValidity(digits.length === 10 || (digits.length === 11 && digits[0] === '1') ? '' : 'Please enter a 10-digit phone number, with area code.');

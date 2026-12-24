@@ -5,14 +5,14 @@ const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT)
 const template = readFileSync('email-offer.html','utf8');
 const permission = 'Email me Ray’s Rentals newsletters, promotions and event reminders.';
 const skip = new Set(['review/','tap/','thank-you/','agreement/','availability-requested/']);
-const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=1">
-<script src="/assets/js/email-offer.js?v=1" defer></script>`;
+const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=2">
+<script src="/assets/js/email-offer.js?v=2" defer></script>`;
 const bar = `<div id="rr-saving-bar" hidden>
   <button type="button" class="rr-launch" data-rr-open aria-haspopup="dialog" aria-controls="rr-deal">
     <svg class="rr-tag" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1"/></svg>
     <svg class="rr-check" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m4 12 5 5L20 6"/></svg>
     <span id="rr-saving-message">Save 10% on your rental<span class="rr-wide-text"> when you join our email list</span></span>
-    <span class="rr-bar-action"><span id="rr-saving-action">Claim offer</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
+    <span class="rr-bar-action"><span id="rr-saving-action">Get code</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span>
   </button>
   <button type="button" id="rr-hide-offer" class="rr-hide-bar" aria-label="Dismiss savings banner">
     <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
@@ -22,15 +22,29 @@ const links = `<div class="rr-offer-links">
   <button type="button" id="rr-footer-open" class="rr-offer-link" data-rr-open hidden>Get 10% off</button>
   <a href="/email-preferences/">Email preferences &amp; unsubscribe</a>
 </div>`;
-const quoteRow = `<div class="sline" id="rr-quote-saving" hidden><span>RAYS10 · 10% off</span><span id="rr-quote-discount"></span></div>
-          <button hidden type="button" class="rr-quote-save" id="rr-quote-prompt" data-rr-open>Save 10% with email signup</button>
-          <p hidden id="rr-quote-active"></p>`;
-
+const quoteRow = `<div class="sline" id="rr-quote-saving" hidden><span>Email offer · 10% off</span><span id="rr-quote-discount"></span></div>`;
+const entry = `<div id="rr-promo-entry" hidden>
+  <div id="rr-code-controls">
+    <label for="rr-code">Promo code <span>(optional)</span></label>
+    <div class="rr-code-row">
+      <input id="rr-code" placeholder="Enter your code" type="text" maxlength="32" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="rr-code-status">
+      <button type="button" id="rr-use-code">Apply</button>
+    </div>
+    <button type="button" class="rr-quote-save" id="rr-quote-prompt" data-rr-open hidden>Email me a 10% code</button>
+  </div>
+  <p id="rr-code-status" role="status" aria-live="polite"></p>
+  <button type="button" id="rr-remove-code" hidden>Remove code</button>
+</div>`;
+const sampleMail = `<div class="rr-sample-mail">
+  <p>Sample email · Ray’s Rentals</p>
+  <strong>Here’s your 10% code</strong>
+  <span id="rr-demo-code">RAYS-DEMO-2026</span>
+  <button id="rr-copy-code" type="button">Copy code</button>
+</div>`;
 function previewForm(html, id) {
   if (!preview) return html;
   return html.replace('id="'+id+'"','id="'+id+'" data-rr-preview')
-    .replace('<input type="email"', '<input type="email" value="sample@example.com"')
-    .replace('<p class="rr-email-error"', '<p class="rr-preview-note">Preview only. No email address will be saved.</p>\n        <p class="rr-email-error"');
+    .replace('<p class="rr-email-error"', '<p class="rr-preview-note">Preview only. No email will be sent or saved.</p>\n        <p class="rr-email-error"');
 }
 let count = 0;
 for (const file of readdirSync('out',{recursive:true})) {
@@ -52,17 +66,18 @@ for (const file of readdirSync('out',{recursive:true})) {
     html = html.replace(promo,'').replace('<div class="trustbar">',()=>promo+'\n<div class="trustbar">');
   }
   const isQuote = page === 'quote/';
-  const button = isQuote ? 'Apply 10% to my quote' :
-    html.includes('id="availabilityForm"') ? 'Apply 10% &amp; check my date' : 'Apply 10% &amp; start my quote';
-  const popup = previewForm(template,'rr-join').replaceAll('{{permission}}',permission)
-    .replace('{{source}}','/'+page).replace('{{button}}',button);
+  const popup = previewForm(template,'rr-join').replace('{{permission}}',permission)
+    .replace('{{source}}','/'+page).replace('{{previewEmail}}',preview ? sampleMail : '')
+    .replace('{{next}}',isQuote ? 'Enter my code' : 'Build my quote');
   html = html.replace('</head>',assets+'\n</head>')
     .replace('</header>',bar+'\n</header>')
     .replace('<div class="footer-bottom">',links+'\n<div class="footer-bottom">')
     .replace('</body>',popup+'\n</body>');
   if (isQuote) {
     html = html.replace('<div class="quote-layout">','<div class="quote-layout" id="rr-start">')
-      .replace('<span id="s-subtotal">$0</span></div>', '$&\n          '+quoteRow);
+      .replace('<span id="s-subtotal">$0</span></div>', '$&\n          '+quoteRow)
+      .replace('<button class="btn btn-primary btn-block" type="submit"',entry+'\n          $&');
+    assert(html.includes('id="rr-promo-entry"'),'Missing promo code entry above Reserve');
   }
   assert(html.includes('id="rr-saving-bar"') && html.includes('id="rr-join"') && html.includes('id="rr-footer-open"'),file);
   writeFileSync(path,html);
