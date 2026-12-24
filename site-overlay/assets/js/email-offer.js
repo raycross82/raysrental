@@ -44,8 +44,16 @@
     showBar(!closed);
   }
   function focusEntry() {
-    view(entry);
     input.focus({preventScroll:true});
+    // Scroll the sticky summary itself on desktop. Scrolling its inner input
+    // to the top of the page would tuck it behind the fixed navigation.
+    const card=quote.querySelector('.summary-card');
+    if (matchMedia('(min-width: 901px)').matches) {
+      card.scrollTop=card.scrollHeight;
+      view(card);
+    } else {
+      view(entry);
+    }
   }
   function open() {
     if (reference) {

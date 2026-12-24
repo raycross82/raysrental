@@ -152,6 +152,6 @@ html:has(#rr-deal[open]) { overflow:hidden }
   .rr-saving-visible #quoteForm .summary-card { max-height:calc(100vh - 150px); max-height:calc(100dvh - 150px) }
   #quoteForm .sline { gap:14px }
   #quoteForm .sline>span:last-child { text-align:right; max-width:49%; flex-shrink:0 }
-  #rr-promo-entry { scroll-margin-top:0 }
+  #quoteForm .summary-card { scroll-margin-top:130px }
 }
 #rr-deal .rr-sample-mail a { color:#174f8c; font-size:14px; font-weight:700; text-decoration:underline; text-underline-offset:3px; padding:10px }
