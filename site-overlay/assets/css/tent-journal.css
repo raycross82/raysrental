@@ -103,6 +103,21 @@
 .tj-fields input{display:block;font:700 1.07rem var(--sans);background:#fff;color:var(--navy);border:1px solid #9baea6;border-radius:7px;padding:12px;width:100%;margin-top:6px}
 .tj-count output{display:block;margin-top:18px;padding-top:16px;border-top:1px solid #ccd9ce;color:#1a4838;font-size:1rem;font-weight:800;line-height:1.6}
 .tj .tj-more{background:var(--tj-paper);padding:50px 0 65px}
+.tj-topics{display:flex;flex-wrap:wrap;justify-content:center;gap:0 23px;margin:12px auto 0}
+.tj .tj-quick,.tj .tj-topics a{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;font:800 .94rem/1.4 var(--sans);text-decoration:underline;text-underline-offset:4px}
+.tj .tj-quick{margin-top:11px}
+.tj .tj-quick:hover,.tj .tj-topics a:hover{color:#143348}
+#local-tent-guides,#occasions,.tj-estimate{scroll-margin-top:135px}
+.tj-estimate h3{margin:7px 0 12px;font-size:clamp(1.55rem,3vw,1.95rem)}
+.tj-estimate dl{margin-bottom:15px}
+.tj-estimate .tj-label{margin-bottom:0}
+.tj-estimate dl+p{font-size:.92rem;line-height:1.56;color:#425365}
+.tj .tj-action{display:inline-flex;align-items:center;justify-content:center;gap:13px;background:#194c39;border-radius:9px;padding:14px 21px;text-align:center;color:white;text-decoration:none;font:800 1rem/1.4 var(--sans);margin:0 0 12px;min-height:48px}
+.tj .tj-action:hover{color:#fff;background:#103625}
+.tj-estimate dd{white-space:nowrap}
+.tj-estimate p:last-child{max-width:62ch}
+.tj-estimate dl>div:last-child{color:#193c2f}
+.tj-copy :is(th,td){overflow-wrap:anywhere}
 .tj-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:990px){
  .tj-lead-grid{grid-template-columns:1fr}
@@ -119,6 +134,11 @@
  .tj-reading{grid-template-columns:205px minmax(0,1fr);gap:34px}
 }
 @media(max-width:760px){
+ .tj .tj-action{width:100%;padding-inline:10px}
+ .tj-topics{column-gap:15px}
+ .tj .tj-topics a{font-size:.86rem}
+ .tj-estimate dl>div:last-child{font-size:1rem}
+ .tj-copy tbody th{white-space:normal}
  .tj .container{padding-inline:19px}
  .tj-index{padding-block:29px 39px}
  .tj-front{padding-bottom:26px}

@@ -24,6 +24,21 @@
   const extras = form.querySelector('.tent-extras');
   const quantities = extras.querySelectorAll('input');
   extras.hidden = false;
+  // Only prefill explicit requests from a matching guide. Never replace typed
+  // quantities, a supplied city or restored form data on ordinary visits.
+  if (extras.dataset?.plans) {
+    const id = new URLSearchParams(window.location.search).get('plan');
+    const plans = JSON.parse(extras.dataset.plans);
+    const plan = Object.prototype.hasOwnProperty.call(plans, id) && plans[id];
+    if (plan && !Array.from(quantities).some(input => input.value)) {
+      for (const input of quantities) {
+        if (input.dataset.item === '6-ft table') input.value = plan.tables;
+        if (input.dataset.item === 'folding chair' && plan.chairs) input.value = plan.chairs;
+      }
+      if (plan.city && !form.elements.city.value) form.elements.city.value = plan.city;
+      extras.open = true;
+    }
+  }
   // Reveal invalid quantity controls before native validation focuses them.
   extras.addEventListener('invalid', () => { extras.open = true; }, true);
 

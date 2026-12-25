@@ -54,6 +54,7 @@
 .tent-quote { background:#eaf0f4; }
 .tent-quote [hidden] { display:none!important; }
 .tent-quote, .tent-main [id] { scroll-margin-top:84px; }
+.rr-saving-visible #tent-quote { scroll-margin-top:134px; }
 .tent-quote .rr-availability-card { width:100%; max-width:650px; }
 .tent-quote .rr-availability-fields { margin:16px 0; }
 .tent-quote select, .tent-quote input[type=number] { font:inherit; font-size:1rem; }

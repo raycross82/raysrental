@@ -1,6 +1,7 @@
 // Editorial source for the tent series. All examples use the website's current
 // rental rates. The examples are estimates, never new products or capacities.
 import { readFileSync } from 'node:fs';
+import {localRoutes, localStories} from './local-tent-stories.mjs';
 
 const {rates, tentRates} = JSON.parse(readFileSync('pricing.json','utf8'));
 const money = n => '$'+(Number.isInteger(n) ? n : n.toFixed(2));
@@ -13,12 +14,14 @@ export const routes = {
   yard:article('how-to-measure-backyard-for-party-tent'),
   shower:article('backyard-baby-shower-tent-ideas'),
   birthday:article('outdoor-birthday-party-tent-ideas'),
-  reveal:article('backyard-gender-reveal-tent-ideas')
+  reveal:article('backyard-gender-reveal-tent-ideas'),
+  ...localRoutes
 };
 const img = slug => '/assets/img/tent-journal/'+slug+'.webp';
 const product = k => '/assets/img/tent-products/rays-rentals-'+k+'-open-party-tent.webp';
 
 export const stories = {
+...localStories,
 cost: {
   tag:'Rental costs',
   headline:'How much does it cost to rent a party tent in Dallas–Fort Worth?',
@@ -27,7 +30,7 @@ cost: {
   deck:'A 24-person dinner, two possible layouts and the line items worth checking before you put down a deposit.',
   photo:img('backyard-parties'),alt:'Two rows of white folding chairs and tables beneath a backyard tent at dusk',
   caption:'Moving the drinks to the patio leaves more of the tent for dinner seating. Lighting and décor are styling ideas.',
-  next:['size','yard'],
+  next:['size','wedding'],
   body:`<p class="tj-first">At Ray’s Rentals, a party tent costs <strong>${tent('10x20')} to ${tent('20x40')} per day</strong> in Dallas–Fort Worth. That includes installing the tent. Delivery depends on your address, and setting up tables and chairs is a separate option.</p>
 <p>Before you compare prices, picture the busiest ten minutes of your party. Your aunt has a plate in one hand, someone is still carrying food out of the kitchen, and the cousins have all decided to sit together. Where does the food line go? The answer can change your budget more than the guest count does.</p>
 
@@ -72,7 +75,7 @@ size:{
   deck:'The guest list says 50. Will all 50 pull up a chair at the same time? That one detail changes the plan.',
   photo:product('20x40'),alt:'An open-sided 20 by 40 foot tent with two rows of guest tables on grass',
   caption:'A longer tent lets you group tables into rows. Walkways and the serving line still need room.',
-  next:['yard','cost'],
+  next:['graduation','cost'],
   body:`<p class="tj-first">For a seated meal, start by asking about a <strong>20×20 tent for 20 people</strong>. For 30, compare a 20×20 with a 20×40, especially if the buffet goes inside. For 50 seated guests, start with a <strong>20×40 layout review</strong> and have a second covered area in mind in case the buffet needs more room.</p>
 <p>Picture two graduation parties. At one, 50 people stop by over three hours and 18 sit down at lunch. At the other, the host waits for everyone to arrive before serving dinner. The invitation lists match. The number of chairs in use at noon is very different.</p>
 
@@ -109,7 +112,7 @@ yard:{
   deck:'Find the usable space between the patio, fence and trees with a tape measure and three photos.',
   photo:'/assets/img/tent-planning/tent-on-lawn-1000.webp',alt:'A white party tent on a lawn with a wooden fence and mature trees around it',
   caption:'Measure from the obstacles closest to the tent. A fence-to-fence measurement can overstate the available space.',
-  next:['size','birthday'],
+  next:['size','reunion'],
   body:`<p class="tj-first">Measure the largest clear rectangle where the tent could stand. Write down both dimensions, the ground surface and what’s around the edges. A 20×20 tent has a 20-foot-square canopy. The crew needs extra room for installation, access and anchoring.</p>
 <p>Imagine a backyard that measures 26 feet from the house to the fence. A raised flower bed takes up three feet. The steps off the patio take up four more. Where the two face each other, you have 19 feet of clear depth. That one measurement rules out a 20-foot-wide canopy in that spot.</p>
 
