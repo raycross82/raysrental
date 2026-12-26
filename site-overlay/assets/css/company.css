@@ -52,7 +52,7 @@
 .co-panel label{font:800 .92rem/1.35 var(--sans);text-transform:none;letter-spacing:normal;margin:16px 0 7px;color:var(--night)}
 .co-panel label span{color:#526273;font-weight:500;font-size:.84rem}
 .co-panel :is(input:not([type=checkbox]),select,textarea){display:block;min-width:0;width:100%;height:48px;border:1px solid #aab9c1;padding:10px 12px;border-radius:7px;background:#fff;color:var(--night);font:500 1rem/1.4 var(--sans);box-shadow:none}
-.co-panel textarea{height:105px;resize:vertical}
+#companyForm textarea{height:111px;resize:vertical}
 .co-panel :is(input,textarea)::placeholder{color:#596c7c;opacity:1}
 .co-panel .co-twin{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .co-twin>div{min-width:0}
@@ -61,10 +61,11 @@
 .co-panel small,.co-panel .co-small,.co-panel .co-hint{display:block;font-size:.84rem;line-height:1.52;color:#4c6073;margin-top:8px}
 .co-panel .co-hint{margin:17px 0 0}
 .co-panel .co-reply label{margin-top:8px}
-.co-panel .co-chips{display:flex;gap:9px;margin-top:12px}
+.co-panel small.co-prompt{font-weight:800;color:var(--night);margin-top:12px}
+.co-panel .co-chips{display:flex;gap:9px;margin-top:6px}
 .co-chips button{background:#fff;color:var(--accent);cursor:pointer;font:800 .93rem/1 var(--sans);border:1px solid #9ab6ae;min-height:44px;flex:1;border-radius:7px}
-.co-chips button:hover{background:#f1f7f5}
-.co-chips [aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+.co-chips button[aria-pressed=false]:hover{background:#f1f7f5}
+.co-chips button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
 .co-estimate{padding:17px 19px 15px;background:#edf6f1;border-radius:10px}
 .co-amount{display:flex;justify-content:space-between;gap:5px 12px;align-items:center;flex-wrap:wrap;color:var(--accent)}
 .co-amount strong{font:600 1.45rem/1.22 var(--co-heading);letter-spacing:-.02em}
@@ -87,7 +88,7 @@
 .co .co-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;border-top:1px solid #cdd9d4;padding:14px 0;line-height:1.4;color:var(--accent);font-size:.97rem}
 .co .co-download{display:inline-block;line-height:1.5;margin-top:21px;text-decoration:underline}
 .co-download span{display:block;color:#556778;font-size:.76rem;letter-spacing:.08em;margin-top:4px}
-#co-blog .co-library{margin:0 -22px;background:transparent;padding:16px 22px 40px;border:0}
+#co-blog .co-library{margin:0;background:transparent;padding:16px 0 40px;border:0}
 #co-blog .container{padding:0}
 #co-blog .co-library .co-links a{color:var(--accent)}
 .co-local{background:#edf4f0;border-block:1px solid #d5e1d9}
@@ -105,6 +106,8 @@
 .callbar a.co-call{background:#f1c678;color:var(--navy);font-weight:800;font-size:.93rem;min-width:145px}
 body:has(#companyForm :is(input,textarea,select):focus) .callbar,
 body:has(#companyForm[hidden]) .co-call{display:none}
+#room-setups .rr-layouts{grid-template-columns:minmax(0,1fr)}
+#room-setups .rr-layout{min-width:0}
 #room-setups h2,#room-setups h3,body:has(#companyForm) main>section:not(.co) h2{font:500 clamp(1.9rem,3.2vw,2.55rem)/1.14 Georgia,serif;letter-spacing:-.03em}
 #room-setups h3{font-size:1.55rem}
 /* Article pages use the journal's reading face and the corporate palette. */
@@ -174,6 +177,12 @@ body:has(#companyForm[hidden]) .co-call{display:none}
  .co-story section{padding-bottom:28px}
 }
 @media(max-width:610px){
+ #room-setups .rr-layout{padding:18px 12px}
+ #room-setups .rr-table :is(th,td){padding:11px 6px;font-size:.85rem}
+ #room-setups .rr-table thead th{font-size:.67rem;letter-spacing:0;text-transform:none}
+ #room-setups .rr-table caption{padding:10px 7px}
+ .co-library .container>*,.co-local .container>*{min-width:0}
+ .co-library .co-download{overflow-wrap:anywhere}
  .co-hero h1{font-size:clamp(2.35rem,10vw,3.14rem);max-width:440px}
  .co-hero .co-deck{font-size:1rem;line-height:1.51;margin-top:16px}
  .co-hero .co-copy .co-label{margin-bottom:10px}
@@ -213,6 +222,9 @@ body:has(#companyForm[hidden]) .co-call{display:none}
  .co-home{flex-basis:100%;max-width:330px}
 }
 @media(max-width:385px){
+ #room-setups .container{padding:0 12px}
+ #room-setups .rr-table :is(th,td){padding-inline:4px}
+ #room-setups .rr-table thead th{font-size:.72rem}
  .co-hero .co-actions .co-btn{width:100%}
  .co-actions{justify-content:center}
  .co-panel .co-twin{grid-template-columns:1fr;gap:0}

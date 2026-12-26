@@ -37,6 +37,7 @@
   function refresh() {
     const booth=layout.value==='expo';
     el('count-label').textContent=booth?'Booths':layout.value==='custom'?'Expected guests':'Seats at once';
+    el('presets').textContent=booth?'Try a booth count':'Try a guest count';
     count.placeholder = booth?'e.g. 20':'e.g. 150';
     chips.forEach((button,i)=>{
       button.textContent = String((booth?[10,20,40]:[100,150,200])[i]);
@@ -84,7 +85,7 @@
       layout.selectedOptions[0].textContent,
       count.value ? el('count-label').textContent+': '+count.value : 'Count to discuss',
       extra.value ? 'Extra tables: '+extra.value : '',
-      plan ? 'Plan: '+plan.tables+' tables, '+plan.chairs+' chairs including extras' : '',
+      plan ? 'Plan: '+plan.tables+' tables, '+plan.chairs+' chairs (extra tables included in count)' : '',
       tent.checked?'Include tent options. Size and site to confirm.':'',
       'Schedule: '+schedule.value+' · '+(data.get('date')||'date to confirm'),
       'Location: '+[data.get('address'),data.get('city')].filter(Boolean).join(', '),
@@ -126,6 +127,7 @@
       form.hidden=true;
       el('done').hidden=false;
       el('done').focus();
+      el('done').scrollIntoView?.({block:'center'});
       track('generate_lead');
     }
   });

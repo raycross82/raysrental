@@ -151,8 +151,9 @@ const old=read(hub);
 const tentCopy=old.match(/<p data-tent-planning-link[^>]*>.*?<\/p>/)?.[0];
 assert(tentCopy);
 const intro=`<section class="co co-use"><div class="container">
- <div><p class="co-label">Planning more than one event?</p><h2>One request can cover several dates or venues</h2></div>
- <div><p>For a series of meetings, send the date, city and room setup for each stop. Include the first time we can get in and when the room has to be clear. We’ll check each delivery separately.</p>${tentCopy}</div>
+ <div><p class="co-label">For businesses and event planners</p><h2>One request can cover several dates or venues</h2></div>
+ <div><p>Planning company party rentals for more than one office? List the date, city and setup for each stop. For example, you might need a Monday training room in <a href="/party-rentals/richardson/">Richardson</a> and a Friday employee lunch in <a href="/party-rentals/irving/">Irving</a>. We’ll check each delivery separately.</p>
+ <p style="margin-top:12px">For a conference with breakout rooms, an expo or a grand opening, include a table count for registration and refreshments. Tell us when staff can open each room and when the last one must be clear.</p>${tentCopy}</div>
 </div></section>`;
 const hubTitle='Corporate Event Rentals DFW | Tables, Chairs & Tents';
 let corporate=polish(old,hubTitle,'Plan a company party, job fair or office lunch in Dallas–Fort Worth. Estimate seating for 100–200 guests and request itemized pricing for one or more sites.',

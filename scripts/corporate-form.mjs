@@ -33,7 +33,8 @@ export function companyForm({rates,preview,escape}) {
        <div><label for="co-extra">Extra tables</label><input type="number" id="co-extra" min="0" max="9999" inputmode="numeric" placeholder="0" aria-describedby="co-hint"></div>
       </div>
       <small id="co-hint">Add extra tables for check-in, buffet or displays.</small>
-      <div class="co-chips" id="co-chips" role="group" aria-label="Example counts">${[100,150,200].map(n=>`<button type="button" aria-pressed="false">${n}</button>`).join('')}</div>
+      <small class="co-prompt" id="co-presets">Try a guest count</small>
+      <div class="co-chips" id="co-chips" role="group" aria-labelledby="co-presets">${[100,150,200].map(n=>`<button type="button" aria-pressed="false">${n}</button>`).join('')}</div>
       <label class="co-check"><input type="checkbox" id="co-tent">Include tent options in my quote</label>
       <div class="co-estimate" role="status" aria-live="polite" aria-atomic="true">
        <div class="co-amount"><strong id="co-value">One-day estimate</strong><span id="co-units"></span></div>
