@@ -152,7 +152,7 @@ const tentCopy=old.match(/<p data-tent-planning-link[^>]*>.*?<\/p>/)?.[0];
 assert(tentCopy);
 const intro=`<section class="co co-use"><div class="container">
  <div><p class="co-label">For businesses and event planners</p><h2>One request can cover several dates or venues</h2></div>
- <div><p>Planning company party rentals for more than one office? List the date, city and setup for each stop. For example, you might need a Monday training room in <a href="/party-rentals/richardson/">Richardson</a> and a Friday employee lunch in <a href="/party-rentals/irving/">Irving</a>. We’ll check each delivery separately.</p>
+ <div><p>Organizing a company party at more than one office? List the date, city and setup for each stop. For example, you might need a Monday training room in <a href="/party-rentals/richardson/">Richardson</a> and a Friday employee lunch in <a href="/party-rentals/irving/">Irving</a>. We’ll check each delivery separately.</p>
  <p style="margin-top:12px">For a conference with breakout rooms, an expo or a grand opening, include a table count for registration and refreshments. Tell us when staff can open each room and when the last one must be clear.</p>${tentCopy}</div>
 </div></section>`;
 const hubTitle='Corporate Event Rentals DFW | Tables, Chairs & Tents';
@@ -189,14 +189,19 @@ for(const [city,title,copy,key] of areas){
  const slug=citySlug(city), route='/party-rentals/'+slug+'/';
  let page=read(route);
  if(meta[slug])page=polish(page,...meta[slug]);
- const section=band(title,copy,quote('city='+slug),'Get a '+city+' quote',key,city+' · Group rentals');
+ const section=band(title,copy,quote('city='+slug),'Get a quote for '+city,key,city+' · Group rentals');
  assert(page.includes('<section class="article"'),route);
- page=page.replace('<section class="article"',()=>section+'<section class="article"');
+ page=page.replace('Get a '+city+' tent quote','Get a tent quote for '+city)
+          .replace('<section class="article"',()=>section+'<section class="article"');
  write(route,decorate(page));
 }
-const home=read('/').replace('for your next backyard party, wedding or graduation.', 'for company events, weddings, graduations and backyard parties.')
+const home=read('/')
+ .replace(/<link rel="preload" as="image" href="\/assets\/img\/hero\.jpg">/g,'')
+ .replace(/<div class="slide" style="background-image:url\('\/assets\/img\/hero\.jpg'\)"><\/div>/,
+   ()=>`<div class="slide"><img src="${photo}" srcset="/assets/img/business/company-lunch-720.webp 720w, ${photo} 1350w" sizes="100vw" alt="" fetchpriority="high" style="width:100%;height:100%;object-fit:cover"></div>`)
+ .replace('for your next backyard party, wedding or graduation.', 'for company events, weddings, graduations and backyard parties.')
  .replace('href="/inventory/">See Pricing</a>',()=>`href="/inventory/">See Pricing</a><a class="btn btn-ghost co-home" href="${quote('from=homepage')}">Company Quote</a>`);
-assert(home.includes('class="btn btn-ghost co-home"'));
+assert(home.includes('class="btn btn-ghost co-home"')&&home.includes(photo));
 write('/',decorate(home));
 for(const [route,from,title,copy,key] of [
  ['/inventory/','inventory','Need banquet tables or a company seating plan?','Count dining, buffet and registration tables separately. Get pricing for your layout and crew access at each venue.','buffet'],
