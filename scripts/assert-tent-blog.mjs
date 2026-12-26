@@ -4,6 +4,7 @@ import {readFileSync,existsSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {routes,stories} from './tent-stories.mjs';
 import {localRoutes, lists, requestUrl} from './local-tent-stories.mjs';
+import {exampleLists,exampleUrl} from './tent-examples.mjs';
 const preview=['deploy-preview','branch-deploy'].includes(process.env.CONTEXT);
 const base='https://raysrental.com';
 const read=path=>readFileSync('out'+path,'utf8');
@@ -46,6 +47,9 @@ for(const [key,path] of Object.entries(routes)){
   assert.equal(nodes.find(n=>n['@type']==='BreadcrumbList').itemListElement.at(-1).item,url);
   assert.equal(post.url,url);
   assert.equal(post.headline,story.headline);
+  assert(post.datePublished && post.datePublished<=post.dateModified);
+  assert(html.includes('<time datetime="'+post.datePublished+'"'));
+  assert(sitemap.includes('<loc>'+url+'</loc><lastmod>'+post.dateModified+'</lastmod>'));
   assert.equal(post.inLanguage,key==='carpas'?'es-US':'en-US');
   assert(html.includes('<html lang="'+post.inLanguage+'"'));
   assert(!html.includes('All six tent guides'));
@@ -74,12 +78,19 @@ for(const [people,extras,want] of [[1,0,'1 table total'],[20,0,'4 tables total']
   change();
   assert(nodes['tj-result'].textContent.includes(want),want);
 }
-// Read the plan from the rendered article and exercise the actual form script.
+// Follow the links in both the articles and tent comparison cards, then
+// exercise the actual form script, including its handoff to FormData.
+const hub=read('/tent-rentals/index.html');
 function checkPlan(key,search,existing='') {
-  const list=lists[key], article=read(localRoutes[key]+'index.html');
-  const to=new URL(requestUrl(key),base);
-  assert(article.includes('href="'+requestUrl(key)+'"'));
+  const list=lists[key]||exampleLists[key];
+  const story=Object.hasOwn(lists,key);
+  const article=story?read(localRoutes[key]+'index.html'):hub;
+  const href=story?requestUrl(key):exampleUrl(list.size);
+  const to=new URL(href,base);
+  assert(article.includes('href="'+href+'"'));
   const target=read(to.pathname+'index.html');
+  assert.equal(to.hash,'#tent-quote');
+  assert(target.includes('id="tent-quote"'));
   const json=target.match(/data-plans="([^"]+)"/)[1].replaceAll('&quot;','"');
   assert.deepEqual(JSON.parse(json)[key],list);
   const qty=['6-ft table','folding chair','drink cooler','JBL speaker'].map(item=>({
@@ -108,13 +119,43 @@ function checkPlan(key,search,existing='') {
   assert.equal(data.get('items').includes('folding chair'),!!list.chairs);
   assert(data.get('items').endsWith('Guest note'));
   const subtotal=tentRates[list.size]+list.tables*rates.tables+list.chairs*rates.chairs;
-  assert(article.includes('<dd>$'+subtotal+'</dd>'));
-  assert(article.includes('id="rental-list"') && article.includes('href="#rental-list"'));
+  if(story) {
+    assert(article.includes('<dd>$'+subtotal+'</dd>'));
+    assert(article.includes('id="rental-list"') && article.includes('href="#rental-list"'));
+  } else {
+    const card=article.match(/<article class="tent-option">[\s\S]*?<\/article>/g).find(a=>a.includes('href="'+href+'"'));
+    assert(card && card.includes('· $'+subtotal+'</strong>') && card.includes('href="'+to.pathname+'"'));
+    assert(target.includes('href="'+href+'"') && target.includes('Example rental total · $'+subtotal));
+  }
 }
 for(const key of Object.keys(localRoutes))checkPlan(key);
+for(const key of Object.keys(exampleLists))checkPlan(key);
+for(const key of ['cost','shower'])assert(read(routes[key]+'index.html').includes('href="'+exampleUrl('20x20')+'"'));
+checkPlan('lunch',undefined,'3');
 for(const query of ['','?plan=constructor','?plan=__proto__','?plan=graduation'])checkPlan('reunion',query);
 checkPlan('wedding',undefined,'2');
-for(const [city,key] of Object.entries({waxahachie:'reunion',dallas:'wedding','fort-worth':'graduation',mesquite:'parks',garland:'parks',plano:'office',irving:'office',arlington:'carpas'})) {
-  assert(read('/party-rentals/'+city+'/index.html').includes('href="'+routes[key]+'"'));
+const checkSearch=path=>{
+  const html=read(path+'index.html');
+  const title=html.match(/<title>(.*?)<\/title>/)[1];
+  const desc=html.match(/<meta name="description" content="(.*?)"/)[1];
+  assert(/tent/i.test(title) && /tent/i.test(desc),path);
+  for(const tag of ['og','twitter']) {
+    assert(html.includes(tag+':title" content="'+title+'"') && html.includes(tag+':description" content="'+desc+'"'),path);
+  }
+  assert(html.includes('rel="canonical" href="'+base+path+'"'));
+  assert(sitemap.includes('<loc>'+base+path+'</loc><lastmod>'));
+  return html;
+};
+for(const path of ['/','/inventory/'])assert(checkSearch(path).includes('href="/tent-rentals/#sizes"'));
+checkSearch('/tent-rentals/');
+for(const [size,rate] of Object.entries(tentRates)){
+  const html=checkSearch('/tent-rentals/'+size+'/');
+  assert(html.match(/<title>(.*?)<\/title>/)[1].includes('$'+rate));
 }
-console.log('Tent blog passed. Twelve tent posts, five existing guides, local links, metadata, six editable rental lists and nine seating cases checked.');
+for(const [city,key] of Object.entries({waxahachie:'reunion',dallas:'wedding','fort-worth':'graduation',mesquite:'parks',garland:'parks',plano:'office',irving:'office',arlington:'carpas'})) {
+  const html=checkSearch('/party-rentals/'+city+'/');
+  assert(html.includes('href="'+routes[key]+'"'));
+  const query=html.match(/href="\/tent-rentals\/\?city=([^"]+)#tent-quote"/)[1];
+  assert.equal(decodeURIComponent(query).toLowerCase(),city.replaceAll('-',' '));
+}
+console.log('Tent blog passed. Twelve tent posts, five existing guides, eight city quote links, metadata, nine editable rental lists and nine seating cases checked.');

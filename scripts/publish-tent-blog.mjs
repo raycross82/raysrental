@@ -4,8 +4,11 @@ import assert from 'node:assert/strict';
 import {mkdirSync, readFileSync, writeFileSync} from 'node:fs';
 import {routes, stories} from './tent-stories.mjs';
 import {lists, localRoutes} from './local-tent-stories.mjs';
+import {exampleLists} from './tent-examples.mjs';
+import {updateTentSearch} from './tent-search.mjs';
 const root = 'https://raysrental.com';
-const date = '2026-12-24';
+// Actual first release. Leave stable on unrelated rebuilds.
+const date = '2026-12-26';
 const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT);
 const robots = preview ? 'noindex, nofollow' : 'index, follow, max-image-preview:large';
 const read = file=>readFileSync('out/'+file,'utf8');
@@ -47,7 +50,7 @@ function post(key,s){
   const doc={'@context':'https://schema.org','@graph':[
     {'@type':'WebPage','@id':url,url,name:s.title,description:s.description,breadcrumb:{'@id':url+'#trail'},mainEntity:{'@id':url+'#article'}},
     {'@type':'BlogPosting','@id':url+'#article',url,headline:s.headline,description:s.description,
-      author:org,publisher:org,dateModified:date,inLanguage:lang,articleSection:section,wordCount:counts.get(key),
+      author:org,publisher:org,datePublished:date,dateModified:date,inLanguage:lang,articleSection:section,wordCount:counts.get(key),
       mainEntityOfPage:{'@id':url},isPartOf:{'@id':root+'/blog/'},image:root+s.photo},
     {'@type':'BreadcrumbList','@id':url+'#trail',itemListElement:[[es?'Inicio':'Home','/'],['Blog','/blog/'],[s.headline,routes[key]]].map(([name,path],i)=>({'@type':'ListItem',position:i+1,name,item:root+path}))}
   ]};
@@ -133,7 +136,7 @@ function insert(file,marker,copy){
   write(file,html.replace(marker,()=>marker+'\n<p class="tent-related">'+copy+'</p>'));
 }
 insert('tent-rentals/index.html','Build the quote around that moment.</p>',
-  `For a dinner or a drop-in party, ${link('size','compare layouts for 20, 30 and 50 guests')} and ${link('cost','see a DFW tent budget')}.`);
+  `For a dinner or a drop-in party, ${link('size','compare layouts for 20, 30 and 50 guests')} and ${link('cost','see a DFW tent budget')}. <span lang="es">${link('carpas','Ver precios de carpas, mesas y sillas en español')}.</span>`);
 for(const [size,copy] of [
   ['10x20',`Working with a narrow lawn? ${link('yard','Measure your yard and the delivery route')} before choosing a tent.`],
   ['20x20',`See how to arrange a ${link('shower','backyard baby shower')}, a ${link('birthday','birthday with kids and parents')} or a ${link('reveal','gender reveal with space for photos')}.`],
@@ -170,15 +173,17 @@ for(const [path,copy] of [
 }
 // Only known plans for this specific size are available to the inquiry form.
 // The visible link still targets the correct tent and form without JavaScript.
-for(const size of new Set(Object.values(lists).map(l=>l.size))) {
+const plans={...lists,...exampleLists};
+for(const size of new Set(Object.values(plans).map(l=>l.size))) {
   const file='tent-rentals/'+size+'/index.html', html=read(file);
-  const choices=Object.fromEntries(Object.entries(lists).filter(([,list])=>list.size===size));
+  const choices=Object.fromEntries(Object.entries(plans).filter(([,list])=>list.size===size));
   const attr='class="tent-extras rr-wide"';
   assert(html.includes(attr));
   write(file,html.replace(attr,()=>attr+' data-plans="'+esc(JSON.stringify(choices))+'"')
-    .replace('/assets/css/tent-planning.css?v=3','/assets/css/tent-planning.css?v=4')
+    .replace('/assets/css/tent-planning.css?v=3','/assets/css/tent-planning.css?v=5')
     .replace('/assets/js/tent-request.js?v=3','/assets/js/tent-request.js?v=4'));
 }
 const tentHub='tent-rentals/index.html';
-write(tentHub,read(tentHub).replace('/assets/css/tent-planning.css?v=3','/assets/css/tent-planning.css?v=4'));
-console.log('Added '+entries.length+' tent articles and '+Object.keys(lists).length+' editable rental lists.');
+write(tentHub,read(tentHub).replace('/assets/css/tent-planning.css?v=3','/assets/css/tent-planning.css?v=5'));
+updateTentSearch({read,write,root,date,esc,ld});
+console.log('Added '+entries.length+' tent articles and '+Object.keys(plans).length+' editable rental lists.');

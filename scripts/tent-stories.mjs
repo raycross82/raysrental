@@ -2,6 +2,7 @@
 // rental rates. The examples are estimates, never new products or capacities.
 import { readFileSync } from 'node:fs';
 import {localRoutes, localStories} from './local-tent-stories.mjs';
+import {exampleUrl} from './tent-examples.mjs';
 
 const {rates, tentRates} = JSON.parse(readFileSync('pricing.json','utf8'));
 const money = n => '$'+(Number.isInteger(n) ? n : n.toFixed(2));
@@ -50,7 +51,8 @@ cost: {
 <div><dt>4 tables at ${money(rates.tables)} each</dt><dd>${money(4*rates.tables)}</dd></div>
 <div><dt>24 chairs at ${money(rates.chairs)} each</dt><dd>${money(24*rates.chairs)}</dd></div>
 <div><dt>Daily rental subtotal</dt><dd>${total('20x20',4,24)}</dd></div></dl>
-<p>Before delivery, optional furniture setup or any other requested extras.</p></div>
+<p>Before delivery, optional furniture setup or any other requested extras.</p>
+<a class="tj-action" href="${exampleUrl('20x20')}">Customize this quote for 24 <span aria-hidden="true">→</span></a></div>
 <p>Now suppose you’d rather keep the entire meal outside. You want a buffet, a dessert table and room for two people to pass behind the diners. Ask Ray to sketch a 20×40 with six tables and the same 24 chairs. The tent and furniture would come to <strong>${total('20x40',6,24)}</strong> before delivery and optional services.</p>
 <p>The difference is ${money(tentRates['20x40']-tentRates['20x20']+rates.tables*2)}. Two extra tables account for ${money(2*rates.tables)}. The rest buys the larger footprint. If the patio can hold the buffet, have Ray check whether the smaller tent can still work. Ray will need to check the layout against your yard before confirming the seating.</p>
 
@@ -165,6 +167,7 @@ shower:{
 <p>Before you pick the flowers, sit in the chair you have in mind for the guest of honor. If the only way to see the guests is to look around a pile of gift bags, move the presents now. Moving a pile of gifts is a lot easier before everyone arrives.</p>
 
 <h2 id="seating">A four-table brunch with a view of the gifts</h2>
+<p>A 20×20 tent with setup, four tables and 24 chairs comes to <strong>${total('20x20',4,24)}</strong> before delivery and optional furniture setup. <a href="${exampleUrl('20x20')}">Start with this shower list</a> and adjust the quantities for your guests.</p>
 <p>Imagine a <a href="/party-rentals/dallas/">Dallas backyard</a> with a kitchen door opening onto a covered patio. Draw two pairs of tables with a path between them. Seat three people on each long side. Choose a seat along the aisle for the guest of honor, close enough to the patio that nobody has to pass a large box over a place setting.</p>
 <p>Include yourself and the guest of honor in the count. If 24 friends have accepted and two hosts will eat with them, the plan needs 26 seats. Ask how a fifth dining table changes the space before using the original four-table plan.</p>
 <aside class="tj-note"><h3>What if the gift table needs to go under the tent?</h3><p>Give Ray the dimensions of that table and any backdrop. A fifth table against an open edge can narrow the entrance. Compare the <a href="/tent-rentals/20x20/">20×20 lunch layout</a> with the <a href="/tent-rentals/20x40/">longer 20×40 layout</a> if you also want a buffet and photo space under cover.</p></aside>

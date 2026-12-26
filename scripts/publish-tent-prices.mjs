@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { SIDEWALL_FIELD, tentPageField, quotePageField, cta } from './sidewall-preference.mjs';
+import { examples, exampleUrl } from './tent-examples.mjs';
 
 const { tentRates, rates } = JSON.parse(readFileSync('pricing.json', 'utf8'));
 const use = {
@@ -47,6 +48,14 @@ function edit(rel, change) {
 }
 
 const amount = n => '$' + (Number.isInteger(n) ? n : n.toFixed(2));
+function exampleFor(tent, compact) {
+  const {name,tables,chairs} = examples[tent.key];
+  const total = amount(tent.rate + tables * rates.tables + chairs * rates.chairs);
+  const furniture = tables + ' six-foot tables' + (chairs ? ' and ' + chairs + ' chairs' : '');
+  const action = `<a class="btn btn-primary tent-list-link" href="${exampleUrl(tent.key)}" aria-label="Customize the ${tent.size} ft ${name.toLowerCase()} quote">Customize this quote <span aria-hidden="true">→</span></a>`;
+  if (compact) return `<div class="tent-starter"><p><strong>${name} · ${total}</strong><br>Tent with ${furniture}</p>${action}</div>`;
+  return `<p class="tent-small"><strong>Example rental total · ${total}</strong><br>One ${tent.size} tent with setup, plus ${furniture}. Delivery and optional furniture setup are extra.</p>${action}`;
+}
 const units = {...rates, ...tentRates};
 for (const tent of [null, ...tents]) {
   const route = tent ? tent.url : '/tent-rentals/';
@@ -56,11 +65,16 @@ for (const tent of [null, ...tents]) {
       return amount(units[key]);
     });
     if (tent) {
-      const [tables, chairs] = {'10x20':[2,0], '20x20':[4,24], '20x40':[8,48]}[tent.key];
-      const estimate = tent.rate + tables * rates.tables + chairs * rates.chairs;
-      const furniture = tables + ' six-foot tables' + (chairs ? ' and ' + chairs + ' chairs' : '');
-      const example = `<p class="tent-small"><strong>Example rental total · ${amount(estimate)}</strong><br>One ${tent.size} tent with setup, plus ${furniture}. Delivery and optional furniture setup are extra.</p>`;
-      html = html.replace('</ul></aside>', '</ul>' + example + '</aside>');
+      html = html.replace('</ul></aside>', () => '</ul>' + exampleFor(tent, false) + '</aside>');
+    } else {
+      html = html.replace(/<section id="sizes">[\s\S]*?<\/section>/, section => {
+        const cards = section.replace(/<article class="tent-option">[\s\S]*?<\/article>/g, card => {
+          const match = tents.find(t => card.includes('href="' + t.url + '"'));
+          assert(match, 'Missing size link for a tent example');
+          return card.replace('</article>', () => exampleFor(match, true) + '</article>');
+        });
+        return cards.replace('<div class="tent-options">', '<p class="tent-small">Choose a starting list below and change the quantities for your event. Each example includes tent setup. Delivery and optional furniture setup are extra.</p><div class="tent-options">');
+      });
     }
     return withSchema(html, node => {
       if (node['@type'] === 'Service') node.offers = tent ? offer(tent) : tents.map(offer);
