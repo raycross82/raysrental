@@ -24,6 +24,11 @@
 .tent-option h3 { margin:0 0 6px; }
 .tent-option h3 a, .tent-main .text-link { color:var(--blue-dark); text-decoration:underline; text-underline-offset:3px; }
 .tent-option p { margin:7px 0 0; }
+.tent-starter { grid-column:1/-1; margin-top:auto; padding-top:18px; }
+.tent-option .tent-starter p { margin:0; padding-top:14px; border-top:1px solid var(--line); font-size:.94rem; }
+.tent-starter strong { font-size:1.06rem; color:var(--navy); }
+.tent-list-link { display:inline-flex; align-items:center; justify-content:center; gap:8px; text-align:center; font-size:.96rem; margin-top:14px; min-height:46px; padding:10px 14px; }
+.tent-starter .tent-list-link { width:100%; }
 .tent-area { font-weight:800; font-size:.91rem; color:var(--ink-soft); }
 .tent-mini { width:100%; height:72px; display:flex; align-items:center; margin-bottom:15px; }
 .tent-mini span, .tent-footprint { border:2px solid #316092; background-color:#eaf2f9; background-image:linear-gradient(to right,#aec4dc 1px,transparent 1px),linear-gradient(to bottom,#aec4dc 1px,transparent 1px); }
@@ -54,6 +59,7 @@
 .tent-quote { background:#eaf0f4; }
 .tent-quote [hidden] { display:none!important; }
 .tent-quote, .tent-main [id] { scroll-margin-top:84px; }
+.rr-saving-visible #tent-quote, .rr-saving-visible #sizes { scroll-margin-top:134px; }
 .tent-quote .rr-availability-card { width:100%; max-width:650px; }
 .tent-quote .rr-availability-fields { margin:16px 0; }
 .tent-quote select, .tent-quote input[type=number] { font:inherit; font-size:1rem; }
