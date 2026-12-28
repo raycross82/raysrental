@@ -1,6 +1,7 @@
 // Run after the tent journal and before newsletter injection and image sizing.
 import assert from 'node:assert/strict';
-import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
+import {buyerPages,services,gallery} from './business-rentals.mjs';
+import {copyFileSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {areas,citySlug} from './corporate-areas.mjs';
 import {diagram} from './company-diagrams.mjs';
 import {companyForm} from './corporate-form.mjs';
@@ -22,7 +23,7 @@ const write=(route,html)=>{
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 const json=n=>'<script type="application/ld+json">'+JSON.stringify(n).replaceAll('<','\\u003c')+'</script>';
 const arrow='<span aria-hidden="true">→</span>';
-const style='<link rel="stylesheet" href="/assets/css/company.css?v=1">';
+const style='<link rel="stylesheet" href="/assets/css/company.css?v=2">';
 const decorate=(html)=>html.replace('</head>',style+'\n</head>');
 const quote=(params='')=>hub+(params?'?'+params:'')+'#company-quote';
 const cta=(to,label)=>`<a class="co-btn" href="${to}">${label} ${arrow}</a>`;
@@ -135,17 +136,22 @@ const hero=`<section class="co co-hero">
     <p class="co-label">Dallas–Fort Worth</p>
     <h1>Corporate event rentals in DFW</h1>
     <p class="co-deck">Tables, chairs and tents for employee lunches, training days and company parties. We deliver, set up and collect the equipment after your event.</p>
-    <div class="co-actions">${cta('#company-quote','Request a company quote')}<a href="#room-setups">See layout prices ↓</a></div>
+    <div class="co-actions">${cta('#company-quote','Request a company quote')}<a href="#event-options">Explore event services ↓</a><a href="#room-setups">See layout prices ↓</a></div>
     <p class="co-phone">Talk to Ray <a href="tel:${NEW_E164}">${NEW_DISPLAY}</a></p>
    </div>
    <figure>${picture(guides.company)}<figcaption>Illustrative lunch setup · Linens and décor excluded</figcaption></figure>
   </div>
 </section>
 <div class="co co-plans"><div class="container">
-  <div><p class="co-label">One-day estimates</p><h2>Seated lunch</h2></div>
-  ${[100,150,200].map(n=>`<a data-meal="${n}" href="#company-quote"><span><b>${n} guests</b><small>${dinner(n)} tables · ${n} chairs</small></span><span>from <strong>${price(dinner(n),n)}</strong> ${arrow}</span></a>`).join('')}
+  <div><p class="co-label">One-day estimates</p><h2>Lunch packages</h2></div>
+  ${[100,150,200,300].map(n=>`<a data-meal="${n}" href="#company-quote"><span><b>${n} guests</b><small>${dinner(n)} tables · ${n} chairs</small></span><span>from <strong>${price(dinner(n),n)}</strong> ${arrow}</span></a>`).join('')}
   <p>6-ft folding tables ${money(rates.tables)} per day, folding chairs ${money(rates.chairs)} per day, delivery and setup from ${money(setup)}. One site, subject to availability. Tents are extra.</p>
 </div></div>`;
+const launch='2026-12-28';
+const buyerRoutes=new Set([gallery,...Object.values(services).map(g=>g.url)]);
+const directory=buyerPages({base,head,header,foot,mobile,style,json,escape,write,robots,hub,date:launch,cta,price,rates,setup,money,guidePath,diagram,mobileAction});
+// Reuse only the standalone licensed PDF dependency. Load it on the first download.
+copyFileSync('hq/public/assets/js/vendor/jspdf.umd.min.js','out/assets/js/rr-pdf-library.js');
 const lead=companyForm({rates,preview,escape});
 const old=read(hub);
 const tentCopy=old.match(/<p data-tent-planning-link[^>]*>.*?<\/p>/)?.[0];
@@ -156,19 +162,21 @@ const intro=`<section class="co co-use"><div class="container">
  <p style="margin-top:12px">For a conference with breakout rooms, an expo or a grand opening, include a table count for registration and refreshments. Tell us when staff can open each room and when the last one must be clear.</p>${tentCopy}</div>
 </div></section>`;
 const hubTitle='Corporate Event Rentals DFW | Tables, Chairs & Tents';
-let corporate=polish(old,hubTitle,'Plan a company party, job fair or office lunch in Dallas–Fort Worth. Estimate seating for 100–200 guests and request itemized pricing for one or more sites.',
+let corporate=polish(old,hubTitle,'Plan a company party, job fair or office lunch in Dallas–Fort Worth. Price 100–300 seats and download a proposal for one or more sites.',
  n=>{if(n['@type']==='Service') n.name='Corporate table, chair and tent rentals in Dallas–Fort Worth';})
  .replace(/<link rel="preload" as="image"[^>]*>/g,'')
  .replaceAll('/assets/img/og-cover.jpg',photo)
- .replace(/<section class="page-hero">[\s\S]*?<section class="rr-guide">/,()=>hero+lead+intro+library+'<section class="rr-guide" id="room-setups">')
+ .replace(/<section class="page-hero">[\s\S]*?<section class="rr-guide">/,()=>hero+lead+directory+intro+library+'<section class="rr-guide" id="room-setups">')
+ .replaceAll('Not at this time. Tables are bare 6-ft folding tables. If your event needs linens we can point you to a supplier.', 'Our standard estimate includes bare 6-ft folding tables. If you need tablecloths, include the count in your request so Ray can check availability and pricing.')
  .replace('Room Setup Guide','Room setups and prices')
  .replace('Layout First','Compare layouts')
  .replaceAll('href="/quote/">Send your date and headcount','href="#company-quote">Request a company quote')
  .replace('Send the date, the headcount and your layout and you will get an itemized quote back, usually within the hour.','Ask for itemized pricing by location and date. Have your venue name and headcount handy if you call.')
  .replace('Have a Date in Mind?','Ready to check your date?')
  .replace('Planning a party rather than a meeting? The','For additional seating ideas, the')
- .replace('</head>','<script src="/assets/js/company-quote.js?v=1" defer></script></head>');
+ .replace('</head>','<script src="/assets/js/company-proposal.js?v=1" defer></script><script src="/assets/js/company-quote.js?v=2" defer></script></head>');
 assert(corporate.includes('id="companyForm"')&&corporate.includes('id="room-setups"'));
+corporate=corporate.replaceAll('"dateModified":"'+date+'"','"dateModified":"'+launch+'"');
 write(hub,mobileAction(decorate(corporate),'#company-quote'));
 
 // These are existing pages, not a set of new location URLs.
@@ -196,6 +204,7 @@ for(const [city,title,copy,key] of areas){
  write(route,decorate(page));
 }
 const home=read('/')
+ .replace('<section id="reviews"',()=>'<div class="co co-gallery-link"><a href="'+gallery+'">See real deliveries and customer stories →</a></div><section id="reviews"')
  .replace(/<link rel="preload" as="image" href="\/assets\/img\/hero\.jpg">/g,'')
  .replace(/<div class="slide" style="background-image:url\('\/assets\/img\/hero\.jpg'\)"><\/div>/,
    ()=>`<div class="slide"><img src="${photo}" srcset="/assets/img/business/company-lunch-720.webp 720w, ${photo} 1350w" sizes="100vw" alt="" fetchpriority="high" style="width:100%;height:100%;object-fit:cover"></div>`)
@@ -213,7 +222,8 @@ for(const [route,from,title,copy,key] of [
  const marker=from==='office-lunch'?'</article>':from==='tents'?'<section class="tent-quote"':from==='inventory'?'<section class="cta-band"':'<div class="trustbar">';
  assert(original.includes(marker),route);
  const b=band(title,copy,quote('from='+from),'Request a company quote',key);
- write(route,decorate(original.replace(marker,()=>from==='office-lunch'?marker+b:b+marker)));
+ const more=from==='events'?'<div class="co co-gallery-link">'+Object.values(services).slice(0,3).map(g=>'<a href="'+g.url+'">'+g.name+'</a>').join('')+'<a href="'+gallery+'">Delivery photos</a></div>':'';
+ write(route,decorate(original.replace(marker,()=>from==='office-lunch'?marker+b:b+more+marker)));
 }
 const calc=read('/seating-calculator/').replace('Turn This Into a Quote</a></p>',()=>`Turn This Into a Quote</a></p>
  <p class="co-transfer"><a id="co-calc" href="${quote('from=calculator')}">Use this guest count for a company quote →</a><br>Starts with one chair per guest. Add any spare seats to your count.</p>
@@ -227,14 +237,20 @@ write('/quote/',decorate(cart));
 let sitemap=readFileSync('out/sitemap.xml','utf8');
 for(const route of changed) {
  const start='<loc>'+base+route+'</loc>';
- const entry=start+'<lastmod>'+date+'</lastmod>';
+ const stamp=buyerRoutes.has(route)||[hub,'/','/event-rentals/','/tent-rentals/'].includes(route)?launch:date;
+ const entry=start+'<lastmod>'+stamp+'</lastmod>';
  if(sitemap.includes(start)) {
    const tail=sitemap.slice(sitemap.indexOf(start)+start.length).match(/^<lastmod>[^<]+<\/lastmod>/)?.[0]||'';
    sitemap=sitemap.replace(start+tail,entry);
  }else{
-   assert(keys.some(k=>guidePath(k)===route),'Unexpected sitemap addition '+route);
+   assert(buyerRoutes.has(route)||keys.some(k=>guidePath(k)===route),'Unexpected sitemap addition '+route);
    sitemap=sitemap.replace('</urlset>','<url>'+entry+'</url>\n</urlset>');
  }
+}
+for(const size of Object.keys(tentRates)){
+ const tag='<loc>'+base+'/tent-rentals/'+size+'/</loc>';
+ const rest=sitemap.slice(sitemap.indexOf(tag)+tag.length).match(/^<lastmod>[^<]+<\/lastmod>/)?.[0]||'';
+ sitemap=sitemap.replace(tag+rest,tag+'<lastmod>'+launch+'</lastmod>');
 }
 writeFileSync('out/sitemap.xml',sitemap);
 console.log('Company events: updated '+changed.size+' pages including '+keys.length+' new guides and '+areas.length+' existing local pages.');

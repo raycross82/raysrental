@@ -71,7 +71,7 @@ const tracker = readFileSync('hq/public/index.html', 'utf8');
 if (!page.includes('<meta name="robots" content="noindex,nofollow">')) fail('hq quote: missing noindex,nofollow');
 if (!page.includes('id="generate-quote"')) fail('hq quote: Generate Quote button is missing');
 if (!page.includes('>Save &amp; generate PDF<')) fail('hq quote: button is not labeled Generate Quote');
-if (!page.includes('src="/assets/js/admin-quote.js?v=20261101"')) fail('hq quote: page script is missing');
+if (!page.includes('src="/assets/js/admin-quote.js?v=20261228"')) fail('hq quote: page script is missing');
 if (!page.includes('id="save-booking"') || !page.includes('>Save as booking<')) fail('hq quote: Save as booking is missing');
 if (!page.includes('id="email-quote"') || !page.includes('>Email<')) fail('hq quote: Email is missing');
 if (!page.includes('id="text-quote"') || !page.includes('>Text customer<')) fail('hq quote: Text is missing');
@@ -120,8 +120,8 @@ const expectCents = {
   setupCents: 2500,
   discountCents: 0,
   totalCents: 18350,
-  depositCents: 3670,
-  balanceCents: 14680,
+  depositCents: 4588,
+  balanceCents: 13762,
 };
 for (const [key, want] of Object.entries(expectCents)) {
   if (priced[key] !== want) fail(`Sample ${key} is ${priced[key]}, expected ${want}`);
@@ -164,9 +164,9 @@ for (const needle of [
   'Setup / Teardown',
   '$25.00',
   '$183.50',
-  '20% Deposit to Reserve',
-  '$36.70',
-  '$146.80',
+  '25% Deposit to Reserve',
+  '$45.88',
+  '$137.62',
   'RR-0917-01',
   'September 17, 2026',
   'September 24, 2026',
@@ -200,7 +200,7 @@ if (payHtml.includes('Pay deposit with Square')) fail('Square CTA still uses the
 if (!payHtml.includes('target="_blank"') || !payHtml.includes('rel="noopener noreferrer"')) {
   fail('Square CTA must open in a new tab with noopener');
 }
-if (!payHtml.includes('Opens Square to pay the 20% deposit of $36.70.')) {
+if (!payHtml.includes('Opens Square to pay the 25% deposit of $45.88.')) {
   fail('Square CTA note should mention the deposit amount');
 }
 
@@ -276,7 +276,7 @@ const alejandra = priceOrder({
   setup: 20,
   serviceType: 'Setup Requested',
 });
-if (alejandra.subtotalCents !== 13800 || alejandra.totalCents !== 16800 || alejandra.depositCents !== 3360 || alejandra.balanceCents !== 13440) {
+if (alejandra.subtotalCents !== 13800 || alejandra.totalCents !== 16800 || alejandra.depositCents !== 4200 || alejandra.balanceCents !== 12600) {
   fail(`catalog order priced ${alejandra.subtotalCents}/${alejandra.totalCents}/${alejandra.depositCents}/${alejandra.balanceCents}`);
 }
 if (!alejandra.showPromo) fail('catalog order at $138 should include the free cooler');
@@ -318,7 +318,7 @@ if (clothHtml.includes('DELIVERY &amp; PICKUP</div><div class="price">$0.00')) {
 }
 
 const discounted = priceOrder({ ...SAMPLE_ORDER, discount: 10 });
-if (discounted.totalCents !== 17350 || discounted.depositCents !== 3470) {
+if (discounted.totalCents !== 17350 || discounted.depositCents !== 4338) {
   fail(`discounted total ${discounted.totalCents} deposit ${discounted.depositCents}`);
 }
 
@@ -334,7 +334,7 @@ if (!threw) fail('sequence 99 should refuse another number');
 if (addDays('2026-09-17', 7) !== '2026-09-24') fail('valid-until is not 7 days');
 if (chicagoDateParts(new Date('2026-09-22T03:30:00Z')).key !== '2026-09-21') fail('Chicago date before midnight');
 if (chicagoDateParts(new Date('2026-09-22T05:30:00Z')).key !== '2026-09-22') fail('Chicago date after midnight');
-if (formatMoney(3670) !== '$36.70' || formatMoney(-500) !== '-$5.00') fail('money format');
+if (formatMoney(4588) !== '$45.88' || formatMoney(-500) !== '-$5.00') fail('money format');
 
 const mem = new Map();
 const blob = {
@@ -464,7 +464,7 @@ if (bookingMatchesQuote({ notes: 'From RR-0917-01' }, 'RR-0917-012')) fail('quot
 
 const sharePriced = priceOrder({ ...SAMPLE_ORDER, email: 'sample@example.com' });
 const summary = quoteShareSummary(sharePriced, 'RR-0917-01');
-for (const bit of ['Hi Sample', 'RR-0917-01', '$183.50', '$36.70', '(20%)', 'September 19, 2026']) {
+for (const bit of ['Hi Sample', 'RR-0917-01', '$183.50', '$45.88', '(25%)', 'September 19, 2026']) {
   if (!summary.includes(bit)) fail(`share text missing "${bit}"`);
 }
 if (/agreement|https?:\/\//i.test(summary)) fail('share text invented an agreement link');
@@ -484,4 +484,4 @@ if (problems.length) {
   process.exit(1);
 }
 
-console.log('assert-generate-quote: ok, public publish has no Generate Quote, HQ /quote/ prices Sample to $183.50 with a $36.70 deposit, Pay deposit here stays off unless a Square URL is pasted');
+console.log('assert-generate-quote: ok, public publish has no Generate Quote, HQ /quote/ prices Sample to $183.50 with a $45.88 deposit, Pay deposit here stays off unless a Square URL is pasted');

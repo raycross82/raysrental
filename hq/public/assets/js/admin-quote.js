@@ -21,8 +21,8 @@ import {
   quoteSmsHref,
   renderQuoteDocument,
   sanitizePaymentUrl,
-} from './quote-doc.js?v=20261101';
-import { newQuoteUid, normalizeOrder, orderForQuote, upsertSavedQuote, encodeQuotePdf, decodeQuotePdf, convertSavedQuote } from './saved-quotes.js?v=20261101';
+} from './quote-doc.js?v=20261228';
+import { newQuoteUid, normalizeOrder, orderForQuote, upsertSavedQuote, encodeQuotePdf, decodeQuotePdf, convertSavedQuote } from './saved-quotes.js?v=20261228';
 
 const STORE_KEY = 'rr-quote-seq-v1';
 const FORM_KEY = 'rr-quote-form-v1';
@@ -999,7 +999,7 @@ window.addEventListener('storage', event => { if (event.key === TRACKER_KEY) { q
       let pending = null, form = null;
       try { pending = JSON.parse(sessionStorage.getItem('rr-active-quote-v1')); form = JSON.parse(sessionStorage.getItem(FORM_KEY)); } catch {}
       openSavedQuote(quote);
-      if (pending?.id === quote.id && form && JSON.stringify(normalizeOrder(form)) !== pending.fingerprint) { applyOrder(form); persistForm(); updateSaveState(); status('Your unsaved edits were restored. Save to update this quote.', ''); }
+      if (pending?.id === quote.id && form && JSON.stringify(normalizeOrder(form)) !== pending.fingerprint) { applyOrder({ ...form, depositPercent: form.depositPercent ?? 20 }); persistForm(); updateSaveState(); status('Your unsaved edits were restored. Save to update this quote.', ''); }
       if (params.get('download') === '1' && !dirty) {
         try { if (!quote.document) await generate(true); else await downloadPdf(lastHtml, quoteFilename(lastNumber, 'pdf')); }
         catch { status('Quote opened. Tap Download PDF to try again.', 'err'); }
@@ -1014,7 +1014,7 @@ window.addEventListener('storage', event => { if (event.key === TRACKER_KEY) { q
       const pending = JSON.parse(sessionStorage.getItem('rr-active-quote-v1') || 'null');
       if (saved && (!pending || pending.draft)) {
         if (pending?.draft) { activeQuote = pending.draft; $('editing-label').textContent = `Imported ${activeQuote.number}`; }
-        applyOrder(saved); restored = true;
+        applyOrder({ ...saved, depositPercent: saved.depositPercent ?? 20 }); restored = true;
       }
     } catch {}
     if (!restored && params.get('sample') === '1') applyOrder(SAMPLE_ORDER);

@@ -46,6 +46,15 @@ for(const [k,g] of Object.entries(guides)){
    if(u.hash)assert(read(u.pathname).includes('id="'+u.hash.slice(1)+'"'),link);
  }
 }
+for (const path of ['/event-rentals/schools/','/event-rentals/universities/','/event-rentals/conferences/','/corporate-event-rentals/recurring/','/corporate-event-rentals/multiple-locations/','/event-gallery/']){
+ const html=read(path);
+ assert.equal(site.split('<loc>'+base+path+'</loc>').length,2);
+ assert.equal(html.split('<h1>').length,2);
+ assert(page.includes('href="'+path+'"')&&html.includes('rel="canonical" href="'+base+path+'"'));
+ assert.equal(html.includes('name="robots" content="noindex'),preview);
+ assert(graph(html).some(x=>x['@type']==='BreadcrumbList'));
+}
+assert(page.includes('id="co-pdf"') && read('/assets/js/rr-pdf-library.js').includes('jsPDF'));
 const script=read('/assets/js/company-quote.js');
 function test(search='',mode='success') {
  const nodes={}, events=[], requests=[], timers=[];
@@ -57,7 +66,7 @@ function test(search='',mode='success') {
     setCustomValidity(s){this.error=s;},focus(){this.focused=true;}};
  }
  const get=id=>nodes[id]??=node();
- const chips=[node(),node(),node()];
+ const chips=[node(),node(),node(),node()];
  for(const [,id] of page.matchAll(/id="co-([^"]+)"/g))get(id);
  get('layout').value='meal';
  get('time').value='One event';
@@ -93,9 +102,9 @@ function test(search='',mode='success') {
    get('items').value='Second date in Plano at 10 am';
    formEl.listeners.input();
  };
- return {get,fill,send,requests,events,chips,button,formEl,timers,setMode:m=>{mode=m;}};
+ return {get,fill,send,win:context.window,requests,events,chips,button,formEl,timers,setMode:m=>{mode=m;}};
 }
-for(const [n,v] of [[100,'553'],[150,'750'],[200,'956']]){
+for(const [n,v] of [[100,'553'],[150,'750'],[200,'956'],[300,'1,350']]){
  const h=test(); h.chips.find(c=>c.textContent===String(n)).listeners.click();
  assert.equal(h.get('value').textContent,'From $'+v);
 }
@@ -108,6 +117,31 @@ for(const [city,,,,layout] of areas){
  const h=test('?city='+citySlug(city));
  assert.equal(h.get('city').value,city);
  assert.equal(h.get('layout').value,layout);
+}
+for(const [event,price] of [['schools',552],['universities',448],['conferences',588],['multi',525],['recurring',675]]) {
+ const h=test('?event='+event+'&example=1');
+ assert.equal(h.get('value').textContent,'From $'+price);
+ if(event==='recurring')assert.equal(h.get('series').hidden,false);
+}
+{
+ const h=test('?guide=company&example=1','offline');
+ h.fill();h.get('time').value='Recurring events';h.get('time').selectedIndex=5;
+ h.get('frequency').value='Monthly';h.get('due').value='2027-01-12';
+ h.get('stops').querySelectorAll=()=>[{querySelector:selector=>{
+   const value={date:'2027-02-18',city:'Plano',tables:'10',seats:'60',ready:'noon'}[selector.split('"')[1]];
+   return {value,valueAsNumber:Number(value)};
+ }}];
+ h.win.rrEmailOffer={reference:()=>'RAYS10-0123456789AB',ready:()=>false};
+ await h.send();assert.equal(h.requests.length,0);
+ h.win.rrEmailOffer.ready=()=>true;h.win.rrRefreshInquiry();
+ assert.equal(h.get('value').textContent,'From $690');
+ await h.send();
+ const details=h.requests[0].payload.get('items');
+ for(const token of ['$690','$390','−$60','RAYS10-0123456789AB','Monthly','2027-01-12','Plano','10 tables','60 chairs','noon']){
+   assert(details.includes(token),token);
+   for(const id of ['text','mail'])assert(decodeURIComponent(h.get(id).href).includes(token));
+ }
+ assert(!JSON.stringify(h.events).includes('RAYS10'));
 }
 const bad=test('?city=__proto__&guide=constructor&example=1');
 assert.equal(bad.get('city').value,'');assert.equal(bad.get('count').value,'');
@@ -157,7 +191,7 @@ if(preview){
  mkdirSync(fixture,{recursive:true});
  writeFileSync(fixture+'index.html',`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><title>Corporate layout review</title>
  <style>body{margin:8px;background:#ebeef0;font:14px system-ui}main{display:flex;gap:12px;flex-wrap:wrap}h2{font-size:13px}iframe{border:0;background:white}output{display:block}</style></head><body>
- <main>${sample(hub,390)}${sample(guidePath('fair'),375)}${sample(hub,320)}${sample('/party-rentals/cedar-hill/',390)}${sample(hub,768)}${sample('/blog/',360)}</main>
+ <main>${sample(hub,390)}${sample('/event-rentals/universities/',320)}${sample('/event-rentals/conferences/',390)}${sample('/corporate-event-rentals/recurring/',375)}${sample('/event-gallery/',320)}${sample(guidePath('fair'),375)}${sample(hub,320)}${sample('/party-rentals/cedar-hill/',390)}${sample(hub,768)}${sample('/blog/',360)}</main>
  <script>window.addEventListener('load',async()=>{for(const frame of document.querySelectorAll('iframe')){
    const doc=frame.contentDocument;
    await doc.fonts.ready;

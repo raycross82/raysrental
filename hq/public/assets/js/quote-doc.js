@@ -6,7 +6,7 @@
 // back. Artwork is injected as URLs or data URIs so a downloaded quote still
 // renders with the brand mark and item photos.
 
-export const DEPOSIT_PERCENT = 20;
+export const DEPOSIT_PERCENT = 25;
 export const FREE_COOLER_CENTS = 10000;
 export const VALID_DAYS = 7;
 export const QUOTE_PHONE = '469-654-4110';
@@ -375,7 +375,7 @@ export function priceOrder(input = {}) {
     Math.max(0, dollarsToCents(input.discount)),
   );
   const totalCents = subtotalCents + deliveryCents + setupCents - discountCents;
-  const depositPercent = input.depositPercent === 25 ? 25 : DEPOSIT_PERCENT;
+  const depositPercent = input.depositPercent === 20 ? 20 : DEPOSIT_PERCENT;
   const depositCents = input.depositWholeDollars === true
     ? Math.round(totalCents / 100 * depositPercent / 100) * 100
     : Math.round(totalCents * depositPercent / 100);

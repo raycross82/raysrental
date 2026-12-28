@@ -1,5 +1,5 @@
 // One editable record shared by the PDF desk and the HQ Quotes list.
-import { CATALOG, priceOrder, quoteBookingDraft, migrateTrackerStore, chicagoDateParts, appendQuoteBooking } from './quote-doc.js?v=20261101';
+import { DEPOSIT_PERCENT, CATALOG, priceOrder, quoteBookingDraft, migrateTrackerStore, chicagoDateParts, appendQuoteBooking } from './quote-doc.js?v=20261228';
 
 export function newQuoteUid() {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -18,13 +18,18 @@ export function normalizeOrder(input = {}) {
   for (const key of ['delivery', 'setup', 'discount']) result[key] = money(input[key]);
   result.includeFreeCooler = input.includeFreeCooler !== false;
   result.includeSquareLink = !!input.includeSquareLink;
-  result.depositPercent = input.depositPercent === 25 ? 25 : 20;
+  result.depositPercent = input.depositPercent === 20 ? 20 : DEPOSIT_PERCENT;
   result.depositWholeDollars = input.depositWholeDollars === true;
   return result;
 }
 
+// Version 1 documents created before the deposit was stored used 20%.
+function existingOrder(order) {
+  return normalizeOrder({ ...order, depositPercent: order.depositPercent ?? 20, pricingVersion: order.pricingVersion || 'legacy' });
+}
+
 export function orderForQuote(quote) {
-  if (quote.document?.version === 1) return normalizeOrder({ ...quote.document.order, pricingVersion: quote.document.order.pricingVersion || 'legacy' });
+  if (quote.document?.version === 1) return existingOrder(quote.document.order);
   // The old HQ editor charges per inclusive rental day. Freeze its rates and
   // deposit rule, including its historical whole-dollar deposit rounding.
   const start = String(quote.start || ''), end = String(quote.end || '');
@@ -56,7 +61,9 @@ export function upsertSavedQuote(store, draft, now = new Date().toISOString()) {
     existing = store.quotes.find(q => q.id === draft.id && q.number === draft.number);
     if (!existing) throw new Error('This saved quote was removed or changed. Open Saved quotes before saving again.');
   }
-  const order = normalizeOrder(draft.order);
+  const order = normalizeOrder(existing && draft.order.depositPercent == null
+    ? { ...draft.order, depositPercent: orderForQuote(existing).depositPercent }
+    : draft.order);
   const priced = priceOrder(order);
   const booking = quoteBookingDraft(priced, draft.number);
   const record = existing || { id: store.nextQuoteId++, status: 'Draft', created: now, sentAt: null, signedAt: null, bookingId: null };
@@ -91,7 +98,7 @@ export function decodeQuotePdf(bytes) {
   try { value = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(encoded), c => c.charCodeAt(0)))); }
   catch { throw new Error('The editable details in this PDF could not be read.'); }
   if (value?.type !== 'rays-rentals-quote' || value.version !== 1 || !/^[A-Za-z0-9-]{1,80}$/.test(value.number) || !/^\d{4}-\d{2}-\d{2}$/.test(value.date) || !value.uid || !value.order || typeof value.order !== 'object') throw new Error('This PDF has invalid quote details.');
-  return { uid: text(value.uid), number: value.number, date: value.date, order: normalizeOrder({ ...value.order, pricingVersion: value.order.pricingVersion || 'legacy' }) };
+  return { uid: text(value.uid), number: value.number, date: value.date, order: existingOrder(value.order) };
 }
 
 // Both entry points use the same saved identity and frozen quote figures.

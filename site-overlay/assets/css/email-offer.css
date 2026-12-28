@@ -188,3 +188,10 @@ html:has(#rr-deal[open]) { overflow:hidden }
   #quoteForm .summary-card { scroll-margin-top:130px }
 }
 #rr-deal .rr-sample-mail a { color:#174f8c; font-size:14px; font-weight:700; text-decoration:underline; text-underline-offset:3px; padding:10px }
+
+#rr-promo-entry[data-inquiry] { margin:16px 0 12px; text-align:left; min-width:0 }
+#rr-promo-entry[data-inquiry] .rr-code-row { flex-wrap:nowrap; margin:6px 0 }
+#rr-promo-entry[data-inquiry] #rr-code { flex:1 1 0; width:0; border-radius:8px; margin:0 }
+#rr-promo-entry[data-inquiry] #rr-use-code { flex:0 0 auto; width:auto; min-height:46px; margin:0 }
+#rr-promo-entry[data-inquiry] small { display:block; font:.82rem/1.45 var(--sans); color:#4a5d70; margin:4px 0 }
+#rr-promo-entry[data-inquiry] #rr-code-status:not(:empty){ margin-block:6px }

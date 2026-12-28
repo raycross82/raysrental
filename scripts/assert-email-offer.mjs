@@ -39,7 +39,12 @@ for (const path of readdirSync('out',{recursive:true}).filter(f=>f.endsWith('.ht
   assert(!html.includes('{{permission}}') && !html.includes('{{previewEmail}}'));
   assert.equal(html.includes('data-rr-preview'),preview);
   assert.equal(html.includes('id="rr-demo-code">Rays10'),preview);
-  assert.equal(html.includes('id="rr-code"'),path==='quote/index.html');
+  const inquiry=path==='corporate-event-rentals/index.html'||/^tent-rentals\/(?:[0-9]+x[0-9]+\/)?index\.html$/.test(path);
+  assert.equal(html.includes('id="rr-code"'),path==='quote/index.html'||inquiry,path);
+  if(inquiry) {
+    assert(html.includes('id="rr-promo-entry" data-inquiry="true"'));
+    assert.equal(html.match(/id="rr-code"/g).length,1);
+  }
   pages++;
 }
 const news=read('newsletter/index.html');
@@ -194,7 +199,7 @@ assert.equal(signups.length,2);
 assert.notEqual(signups[1][2],realRef);
 assert(sent[2].mail.text.includes(code));
 
-function simulate({demo=false,stop=false,cart=false,owner=false,enabled=true}={}) {
+function simulate({inquiry=false,demo=false,stop=false,cart=false,owner=false,enabled=true}={}) {
   const nodes={},requests=[],destinations=[],storage=new Map();
   function node(id) {
     return nodes[id] ??= {
@@ -204,6 +209,7 @@ function simulate({demo=false,stop=false,cart=false,owner=false,enabled=true}={}
       scrollIntoView(){},appendChild(){},reset(){},hasAttribute:()=>demo,setAttribute(){},removeAttribute(){}
     };
   }
+  if(inquiry)node('rr-promo-entry').dataset.inquiry='true';
   node('rr-demo-code').textContent='Rays10';
   const form=node(stop?'rr-unsubscribe':'rr-join');
   form.hidden=false;
@@ -277,6 +283,16 @@ const demo=simulate({demo:true});
 await demo.send();demo.node('rr-continue').click();
 assert.equal(demo.requests.length,0);
 assert.deepEqual(demo.destinations,['/quote/#rr-start']);
+const inquiry=simulate({inquiry:true});
+await inquiry.send();await inquiry.send();
+inquiry.node('rr-continue').click();
+assert.equal(inquiry.destinations.length,0);
+inquiry.node('rr-code').value=code;
+await inquiry.node('rr-use-code').click();
+assert.equal(inquiry.win.rrEmailOffer.reference(),realRef);
+assert(inquiry.node('rr-code-status').textContent.includes('10% applied'));
+inquiry.node('rr-remove-code').click();
+assert.equal(inquiry.win.rrEmailOffer.reference(),'');
 const dc=simulate({demo:true,cart:true});
 dc.node('rr-code').value='rays10';
 await dc.node('rr-use-code').click();
