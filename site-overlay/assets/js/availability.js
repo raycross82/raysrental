@@ -28,13 +28,15 @@
   });
   form.addEventListener('submit', function (event) {
     event.preventDefault();
-    if (sending || sent) return;
+    if (sending || sent || (window.rrEmailOffer && !window.rrEmailOffer.ready())) return;
     form.elements.name.value = form.elements.name.value.trim();
     form.elements.city.value = form.elements.city.value.trim();
     validPhone();
     if (!form.reportValidity()) return;
     var data = new FormData(form);
     var details = String(data.get('items') || '').trim() || 'Please help me choose rentals.';
+    var reference = window.rrEmailOffer?.reference();
+    if (reference) details += ' · ' + reference + ' (10% off first rental items only, verify signup. Excludes delivery and setup fees.)';
     data.set('items', 'Availability inquiry (not a booking). ' + details);
     // Optional on tent pages; blank (no preference) or absent elsewhere adds nothing.
     var sidewall = String(data.get('sidewallPreference') || '').trim();

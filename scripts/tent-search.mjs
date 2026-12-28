@@ -54,8 +54,8 @@ export function updateTentSearch({read,write,root,date,esc,ld}) {
       .replace(/<p class="lead">Honest, per-day pricing\.[^<]+<\/p>/,()=>
         `<p class="lead">Compare tables, chairs and <a style="color:inherit;text-decoration:underline" href="/tent-rentals/#sizes">three party tent setups</a>. Tent setup is included. Delivery depends on your location.</p>`));
   const hub='/tent-rentals/';
-  page(hub,`Dallas–Fort Worth Party Tent Rentals from ${small} | Ray’s Rentals`,
-    `Compare 10x20 (${small}), 20x20 (${square}) and 20x40 (${large}) tents with setup included. See examples with tables and chairs and check your date in DFW.`);
+  page(hub,`DFW Party Tent Rentals From ${small} | Tent Setup Included`,
+    `Compare 10x20 (${small}), 20x20 (${square}) and 20x40 (${large}) party tents in Dallas–Fort Worth. Tent setup is included. Check your date and request delivery pricing.`);
   const uses={
     '10x20':'Cover a buffet, gift table or drink station with a 10x20 tent.',
     '20x20':'Plan a backyard shower, birthday or seated lunch with a 20x20 tent.',

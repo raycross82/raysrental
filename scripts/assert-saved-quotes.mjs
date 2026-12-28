@@ -9,7 +9,7 @@ const originalBookings = structuredClone(store.bookings);
 const draft = { uid: 'test-uid', number: 'RR-1031-01', date: '2026-10-31', order: { customerName: 'José Test', phone: '2145550100', rentalDate: '2026-11-07', pickup: 'TBD', items: [{id: 'table-set', qty: 10, rate: 18}, {id: 'tablecloth', qty: 10, rate: 3}], delivery: 20, setup: 50, discount: 15, includeFreeCooler: false, includeSquareLink: true, squarePaymentUrl: 'https://square.link/u/test' } };
 const first = upsertSavedQuote(store, draft, '2026-10-31T18:00:00Z');
 assert.equal(first.priced.totalCents, 26500);
-assert.equal(first.priced.depositCents, 5300);
+assert.equal(first.priced.depositCents, 6625);
 assert.equal(store.quotes.length, 1);
 assert.deepEqual(store.bookings, originalBookings, 'saving never creates or changes bookings');
 assert.equal(first.quote.items.tables, 10);
@@ -19,7 +19,7 @@ first.quote.status = 'Signed'; first.quote.signedAt = '2026-10-31T18:01:00Z';
 const second = upsertSavedQuote(store, {...draft, id:first.quote.id, order:{...draft.order, setup:75}}, '2026-10-31T18:02:00Z');
 assert.equal(second.created, false); assert.equal(store.quotes.length,1);
 assert.equal(second.quote.status,'Signed'); assert.equal(second.quote.signedAt,'2026-10-31T18:01:00Z');
-assert.equal(second.priced.totalCents,29000); assert.equal(second.priced.depositCents,5800);
+assert.equal(second.priced.totalCents,29000); assert.equal(second.priced.depositCents,7250);
 assert.equal(second.quote.number,'RR-1031-01');
 assert.throws(()=>upsertSavedQuote(store,{...draft,id:999,uid:'missing'}),/removed or changed/);
 const other=upsertSavedQuote(store,{...draft,uid:'different-year',date:'2027-10-31'});
@@ -37,6 +37,20 @@ const legacyOrder=orderForQuote(legacy), legacyPriced=priceOrder(legacyOrder);
 assert.equal(legacyPriced.totalCents,41700); assert.equal(legacyPriced.depositCents,10400);
 assert.equal(legacyOrder.bookingEnd,legacy.end); assert.equal(legacyPriced.showPromo,false);
 assert.ok(renderQuoteDocument(legacyPriced,{quoteNumber:'Q-33',quoteDate:'2026-10-31'}).includes('25% Deposit to Reserve'));
+// A pre-change quote must keep its agreed rate through edit, PDF and import.
+for (const rate of [undefined,20,25]) {
+  const saved = structuredClone(second.quote);
+  if (rate == null) delete saved.document.order.depositPercent;
+  else saved.document.order.depositPercent = rate;
+  const frozen = orderForQuote(saved);
+  const expected = rate ?? 20;
+  assert.equal(frozen.depositPercent,expected);
+  const reloaded = decodeQuotePdf(new TextEncoder().encode('%PDF-1.3\n'+encodeQuotePdf(saved)));
+  assert.equal(reloaded.order.depositPercent,expected);
+  assert.equal(priceOrder(frozen).depositCents,290*expected);
+  const revision=upsertSavedQuote({...store,quotes:[saved]}, {...draft,id:saved.id});
+  assert.equal(revision.priced.depositCents,265*expected);
+}
 const tracker=readFileSync(new URL('../hq/public/index.html',import.meta.url),'utf8');
 for(const [,script] of tracker.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)) new Script(script);
 console.log('assert-saved-quotes: passed — pricing, legacy totals, preservation, identity, PDF restore, safe rejection, and tracker syntax');

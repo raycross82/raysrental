@@ -13,9 +13,12 @@ const ctx={window:{FormDataEvent:class{},location:{search:''},gtag:(...a)=>log.p
 for(const file of ['tent-request.js','availability.js'])vm.runInNewContext(fs.readFileSync('out/assets/js/'+file,'utf8'),ctx);
 const settle=()=>new Promise(r=>setImmediate(r));
 assert.equal(extras.hidden,false);
+ctx.window.rrEmailOffer={ready:()=>false,reference:()=>'RAYS10-0123456789AB'};
+listeners.submit({preventDefault(){}});await settle();assert.equal(posted.length,0);
+ctx.window.rrEmailOffer.ready=()=>true;
 listeners.submit({preventDefault(){}});await settle();assert.equal(posted.length,1);
 let payload=posted[0];assert.equal(payload.get('form-name'),'quote');assert.equal(payload.get('package'),fields.package);
-for(const token of [fields.package,'8 × 6-ft table','48 × folding chair',fields.items]){assert(payload.get('items').includes(token));assert(decodeURIComponent(nodes['availability-text'].href).includes(token));}
+for(const token of ['RAYS10-0123456789AB','10% off first rental items only',fields.package,'8 × 6-ft table','48 × folding chair',fields.items]){assert(payload.get('items').includes(token));assert(decodeURIComponent(nodes['availability-text'].href).includes(token));}
 assert(!payload.get('items').includes('drink cooler'));
 assert.equal(nodes['availability-fallback'].hidden,false);
 fail=false;listeners.submit({preventDefault(){}});await settle();assert.equal(posted.length,2);assert.equal(posted[1].get('items'),payload.get('items'));assert(form.hidden);assert.equal(log.filter(e=>e[1]==='generate_lead').length,1);

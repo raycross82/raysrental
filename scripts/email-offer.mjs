@@ -5,8 +5,8 @@ const preview = ['deploy-preview','branch-deploy'].includes(process.env.CONTEXT)
 const template = readFileSync('email-offer.html','utf8');
 const permission = 'Email me Ray’s Rentals newsletters, promotions and event reminders.';
 const skip = new Set(['review/','tap/','thank-you/','agreement/','availability-requested/']);
-const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=5">
-<script src="/assets/js/email-offer.js?v=5" defer></script>`;
+const assets = `<link rel="stylesheet" href="/assets/css/email-offer.css?v=6">
+<script src="/assets/js/email-offer.js?v=6" defer></script>`;
 const bar = `<div id="rr-saving-bar" hidden>
   <button type="button" class="rr-launch" data-rr-open aria-haspopup="dialog" aria-controls="rr-deal">
     <svg class="rr-tag" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h20v4a3 3 0 0 0 0 6v4H2v-4a3 3 0 0 0 0-6zM9 15l6-6"/><circle cx="9" cy="9" r=".55"/><circle cx="15" cy="15" r=".55"/></svg>
@@ -91,13 +91,25 @@ for (const file of readdirSync('out',{recursive:true})) {
     html = html.replace(promo,'').replace('<div class="trustbar">',()=>promo+'\n<div class="trustbar">');
   }
   const isQuote = page === 'quote/';
+  const inquiry = html.includes('id="companyForm"') || (page.startsWith('tent-rentals/') && html.includes('id="availabilityForm"'));
   const popup = previewForm(template,'rr-join').replace('{{permission}}',permission)
     .replace('{{source}}','/'+page).replace('{{previewEmail}}',preview ? sampleMail : receipt)
-    .replace('{{next}}',isQuote ? 'Enter my code' : 'Build my quote');
+    .replace('{{next}}',isQuote || inquiry ? 'Enter my code' : 'Build my quote');
   html = html.replace('</head>',assets+'\n</head>')
     .replace('</header>',bar+'\n</header>')
     .replace('<div class="footer-bottom">',links+'\n<div class="footer-bottom">')
     .replace('</body>',popup+'\n</body>');
+  if (inquiry) {
+    // Keep the existing quote fields. Only the validated reference is appended to the rental list.
+    const block=entry.replace('id="rr-promo-entry"','id="rr-promo-entry" data-inquiry="true"')
+      .replace('  <p id="rr-code-status"', '  <small>First rental only. Save 10% on rental items. Delivery and setup fees stay the same.</small><p id="rr-code-status"');
+    const start=html.includes('id="companyForm"') ? 'id="companyForm"' : 'id="availabilityForm"';
+    const end=html.indexOf('</form>',html.indexOf(start));
+    const button=html.lastIndexOf('<button',html.lastIndexOf('type="submit"',end));
+    assert(button>html.indexOf(start),'Missing request button '+page);
+    html=html.slice(0,button)+block+'\n'+html.slice(button);
+    html=html.replace('/assets/js/availability.js"', '/assets/js/availability.js?v=2"');
+  }
   if (isQuote) {
     html = html.replace('<div class="quote-layout">','<div class="quote-layout" id="rr-start">')
       .replace('<span id="s-subtotal">$0</span></div>', '$&\n          '+quoteRow)

@@ -11,6 +11,7 @@
   const stop = form.id === 'rr-unsubscribe';
   const dialog = get('rr-deal'), bar = get('rr-saving-bar'), quote = get('quoteForm');
   const entry = get('rr-promo-entry'), input = get('rr-code');
+  const inquiry = entry?.dataset?.inquiry === 'true';
   const title = get('rr-deal-title'), info = get('rr-deal-info');
   const initialTitle = title?.innerHTML, initialInfo = info?.textContent;
   const ownerTest = !demo && !!quote && location.hash==='#test-rays10';
@@ -67,6 +68,7 @@
     input.focus({preventScroll:true});
     // Scroll the sticky summary itself on desktop. Scrolling its inner input
     // to the top of the page would tuck it behind the fixed navigation.
+    if (inquiry) { view(entry); return; }
     const card=quote.querySelector('.summary-card');
     if (matchMedia('(min-width: 901px)').matches) {
       card.scrollTop=card.scrollHeight;
@@ -80,7 +82,7 @@
     get('rr-saving-message').textContent=saved ? 'Your 10% code is ready' : 'Save 10% on your first rental';
     get('rr-saving-action').textContent=saved ? 'View code' : 'Get code';
     get('rr-footer-open').textContent=saved ? 'View my code' : 'Get 10% off';
-    if (quote) get('rr-quote-prompt').textContent=saved ? 'View my code' : 'Get 10% off my first rental';
+    if (quote || inquiry) get('rr-quote-prompt').textContent=saved ? 'View my code' : 'Get 10% off my first rental';
   }
   function forgetReceipt() {
     receipt='';
@@ -90,6 +92,7 @@
   let loading=false;
   async function open() {
     if (reference) {
+      if (inquiry) { view(entry); return; }
       const next = Array.from(quote.querySelectorAll('input[required],#i-city,select[required]')).find(el=>!el.value.trim());
       view(next ? next.closest('fieldset') : quote.querySelector('.summary-card'));
       return;
@@ -127,7 +130,7 @@
         get('rr-copy-code').textContent='Copy code';
         if (result.mailed) info.textContent+=' We also emailed a copy.';
         if (result.owner) info.textContent+=' Owner test only. You’re excluded from campaigns.';
-        if (quote) get('rr-continue').textContent='Enter my code';
+        if (quote || inquiry) get('rr-continue').textContent='Enter my code';
       }
     }
     if (dialog.open) { title.focus(); dialog.scrollTop=0; }
@@ -162,7 +165,14 @@
       offerLabels();
       status('');
     }
-    window.rrRefreshQuote?.();
+    if (inquiry) {
+      if(value) {
+        status('10% applied to your first rental items, pending confirmation.');
+        get('rr-saving-message').textContent='10% code applied';
+        get('rr-saving-action').textContent='View offer';
+      }
+      window.rrRefreshInquiry?.();
+    } else window.rrRefreshQuote?.();
   }
   async function apply() {
     if (checking || reference) return;
@@ -216,7 +226,7 @@
     });
     get('rr-continue').addEventListener('click',()=>{
       dialog.close();
-      if (quote) focusEntry();
+      if (quote || inquiry) focusEntry();
       else location.assign('/quote/#rr-start');
     });
     get('rr-retry').addEventListener('click',()=>{
@@ -231,7 +241,7 @@
         button.textContent='Code copied';
       } catch (_) { button.textContent='Select the code above to copy'; }
     });
-    if (quote) {
+    if (quote || inquiry) {
       entry.hidden=false;
       window.rrEmailOffer={reference:()=>reference, updateQuote, ready:()=>{
         if (checking) { status('Checking your code…'); return false; }
@@ -245,7 +255,7 @@
       input.addEventListener('keydown',e=>{ if(e.key==='Enter') { e.preventDefault(); apply(); } });
       input.addEventListener('input',()=>status(''));
       get('rr-remove-code').addEventListener('click',()=>{ setReference(''); input.focus(); });
-      get('clearAll').addEventListener('click',()=>{ if (!checking) setReference(''); });
+      if (quote) get('clearAll').addEventListener('click',()=>{ if (!checking) setReference(''); });
     }
     function enableSignup() {
       if (receipt) offerLabels();
