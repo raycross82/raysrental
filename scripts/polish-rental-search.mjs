@@ -79,6 +79,22 @@ const cityPages = {
     link:'/event-rentals/conferences/', label:'Business event and booth rentals'
   }
 };
+// Arvow editorial draft review (2027-01-01): use the route-specific
+// buying intent and verified pricing, not repetitive generated text.
+// Quantity examples are only equipment subtotals, not availability or capacity guarantees.
+const subtotal=(tables,chairs)=>money(tables*rates.tables+chairs*rates.chairs);
+const examples={
+  denton:'For 24 guests at a seated graduation meal, four dining tables and 24 chairs cost '+subtotal(4,24)+' per day; two additional tables for gifts and food bring the equipment subtotal to '+subtotal(6,24)+'.',
+  irving:'For a lunch served in two 32-person shifts, eight tables (including two serving or check-in tables) and 32 chairs cost '+subtotal(8,32)+' per day if seats can be reused between shifts.',
+  dallas:'For a 48-person dinner, eight dining tables plus four separate tables for catering, check-in or awards and 48 chairs cost '+subtotal(12,48)+' per day.',
+  plano:'For a catered lunch for 24, four dining tables and two food or registration tables with 24 chairs cost '+subtotal(6,24)+' per day. Confirm which surfaces the caterer already supplies.',
+  'fort-worth':'For an expo with ten small booths, a table and two chairs per booth cost '+subtotal(10,20)+' per day. Price presentation seating separately rather than assuming exhibitors will bring their own chairs.',
+  arlington:'For a family gathering with 32 seats, six dining tables plus two serving tables and 32 chairs cost '+subtotal(8,32)+' per day. List any seats the venue already supplies before ordering.',
+  garland:'For a fellowship lunch for 40, seven dining tables and three tables for food, drinks and welcome materials with 40 chairs cost '+subtotal(10,40)+' per day.',
+  mesquite:'For a staff dinner with 48 guests, eight dining tables and four serving or awards tables plus 48 chairs cost '+subtotal(12,48)+' per day. Check if pickup is needed that evening.',
+  'grand-prairie':'For a ten-employer job fair, ten booth tables and 20 chairs cost '+subtotal(10,20)+' per day. Two registration tables and four staff chairs bring the subtotal to '+subtotal(12,24)+'.'
+};
+
 const pagePath = route => 'out' + route + 'index.html';
 function once(html, pattern, replacement, label) {
   const matches = [...html.matchAll(new RegExp(pattern.source, pattern.flags.includes('g') ? pattern.flags : pattern.flags+'g'))];
@@ -172,7 +188,7 @@ for(const [slug,data] of Object.entries(cityPages)) {
       assert(hero.includes('/check-availability/') && hero.includes('/quote/'),route+' hero CTAs missing');
       return hero;
     },route+' city hero');
-    const paragraph='<p data-rental-search-plan><strong>Plan your rental:</strong> '+escape(data.plan)+' The Party for 60 package includes 10 tables and 60 chairs for '+escape(money(packages.party60.price))+' per day, before delivery or optional furniture setup. <a href="/seating-calculator/">Calculate seating by guest count</a>, <a href="'+data.link+'">'+escape(data.label)+'</a>, or <a href="/event-gallery/">see real DFW deliveries and verified customer stories</a>.</p>';
+    const paragraph='<p data-rental-search-plan><strong>Plan your rental:</strong> '+escape(data.plan)+' '+escape(examples[slug])+' This is an equipment-only example; actual delivery and optional furniture setup are quoted separately. <a href="/seating-calculator/">Calculate seating by guest count</a>, <a href="'+data.link+'">'+escape(data.label)+'</a>, or <a href="/event-gallery/">see real DFW deliveries and verified customer stories</a>. For outdoor events, <a href="/tent-rentals/">compare tent sizes and prices</a>.</p>';
     return once(html,/<section class="article"[^>]*>\s*<div class="container article-body">\s*<h2>[\s\S]*?<\/h2>/,anchor=>anchor+'\n'+paragraph,route+' local article');
   });
 }
@@ -183,10 +199,60 @@ update(tentRoute,{
 },html=>{
   const intro='Compare party tent rentals in Dallas–Fort Worth for company events, weddings and celebrations. Choose a tent size, add tables and chairs and check availability for your event. Delivery and optional furniture setup are extra.';
   html=once(html,/<h1>Party Tent Rentals in Dallas–Fort Worth<\/h1>\s*<p>[\s\S]*?<\/p>/,()=>'<h1>Party Tent Rentals in Dallas–Fort Worth</h1><p>'+escape(intro)+'</p>',tentRoute+' hero intro');
-  const paragraph='<p class="tent-deck" data-rental-search-plan>Start with your guest count and covered layout, then <a href="/inventory/">compare table and chair prices</a> or <a href="/seating-calculator/">calculate seating</a>. See <a href="/event-gallery/">real DFW equipment deliveries and verified customer stories</a> before you request your date.</p>';
+  const paragraph='<p class="tent-deck" data-rental-search-plan>Compare 200, 400 and 800 square feet of tent footprint for '+escape(tent)+', '+escape(money(tentRates['20x20']))+' and '+escape(tentMax)+' with tent setup included. Space needed depends on the actual layout: leave room for food service, aisles and the setup area. Send your date, usable site dimensions, access details and sidewall preference when checking availability. <a href="/inventory/">Compare table and chair prices</a>, <a href="/seating-calculator/">calculate seating</a> or <a href="/event-gallery/">see real DFW equipment deliveries and verified customer stories</a>. Delivery and optional furniture setup are quoted separately.</p>';
   return once(html,/<h2>Which tent size fits your event\?<\/h2>/,anchor=>anchor+paragraph,tentRoute+' sizing section');
 });
+
+/* Sitewide title/content review: the seven remaining archive city pages
+ * have short useful articles. Add a genuinely distinct decision aid to each.
+ * Other city pages already have longer, tailored local information. For buyer
+ * service pages, add practical details without changing their pricing widgets.
+ * Utility pages and detailed existing guides are intentionally left alone. */
+const additional={
+ '/party-rentals/frisco/':['One order for the whole event','For a company picnic, separate lunch seating from registration and activities. If guests eat at different times, count the maximum number eating together; add volunteer tables before requesting the quote. Send the preferred tent footprint and exact site address so each item can be priced.','/corporate-event-rentals/','Plan a company event'],
+ '/party-rentals/mckinney/':['Check the usable setup space','Before reserving a tent for a backyard gathering or fundraiser, measure the narrowest part of the setup area, gate opening and route from parking. Tell us about slopes, landscaping and obstacles. Share a sketch or site photos; we will review suitable options before confirming the rental.','/blog/how-to-measure-backyard-for-party-tent/','Measure your backyard for a party tent'],
+ '/party-rentals/carrollton/':['Plan the indoor and outdoor portions separately','If your warehouse lunch uses an outdoor food area and an indoor seating area, list the buffet surfaces by zone. Tell us whether the tables must be delivered through a dock or a pedestrian entrance and when the shift ends. Add only the chairs that your facility does not have.','/blog/corporate-catering-table-rentals-dfw/','Plan catering and seating'],
+ '/party-rentals/richardson/':['Seating for office training','A 24-person classroom with two attendees per table needs 12 tables and 24 chairs, or '+subtotal(12,24)+' per day for those items. If attendees only need chairs facing a screen, compare a theater layout instead. Share the room-ready time, building access and one onsite contact.','/event-rentals/conferences/','Compare meeting and classroom layouts'],
+ '/party-rentals/grapevine/':['Send useful venue access details','For a reception or breakout session, identify the unloading location, elevator or stairs, and distance to the room. If the venue assigns a delivery appointment, include the window and the time the room must be clear. Count the equipment required at overlapping sessions separately.','/event-rentals/conferences/','Conference rental planning'],
+ '/party-rentals/mansfield/':['Rent only the items you need','For an awards dinner, start with venue-supplied seating. Count the remaining guest chairs, team tables, and any separate certificate or trophy tables. If the host supplies the linens and food stations, leave those off the equipment list and check whether you need furniture setup.','/seating-calculator/','Estimate the remaining tables and chairs'],
+ '/party-rentals/euless/':['Coordinate a shared event space','If another group uses the room before your event, tell us when the space becomes available and whether the venue needs the equipment removed before another booking. Include the contact who can open the entrance and a place for delivery unloading.','/corporate-event-rentals/','Request an event estimate'],
+ '/event-rentals/quinceanera/':['Plan seating changes throughout the celebration','List ceremony seats, dinner seats, and gift or cake tables separately. If guests reuse chairs between activities, note who will move them and when; do not assume the full seating arrangement fits beside the dance floor. Send your layout with the quote request.','/blog/backyard-quinceanera-dfw/','Read the quinceañera planning guide'],
+ '/event-rentals/graduation/':['Count guests during the busiest part of the party','For an open house, estimate the largest group likely to be there at once rather than ordering a chair for every person invited. Give the graduate a table for keepsakes and photos and leave a separate place for food and drinks. Let us know if the ceremony schedule limits delivery.','/blog/graduation-party-rentals-dfw/','Graduation event checklist'],
+ '/event-rentals/wedding/':['List furniture for the ceremony and reception','Decide whether ceremony chairs will move to dinner seating, and who can reset them during the transition. List dining, gift, cake and caterer tables separately, and include the location, venue access and tent dimensions if outdoors.','/blog/dallas-backyard-wedding-tent-rental/','Compare a backyard wedding tent plan'],
+ '/event-rentals/church-events/':['Coordinate volunteer setup and pickup','Ask which fellowship hall tables and chairs are available first. Count only the remaining equipment, including welcome and serving tables; share the service schedule, setup deadline and onsite contact who can unlock the space.','/seating-calculator/','Estimate the seating still needed'],
+ '/event-rentals/schools/':['Separate activity and audience needs','For a school fair, ask each volunteer lead to list tables and chairs for their station. Keep the order count separate from cafeteria or classroom furniture already provided. Share the school-approved setup and pickup windows with the organizer.','/blog/job-fair-table-chair-rentals-dfw/','See a station-count planning example'],
+ '/event-rentals/universities/':['Prepare a procurement-ready equipment list','Use the same event date and building identifier on your equipment list and department request. Separate furniture per room from shared registration or catering tables. If counts may change, flag the deadline for department approval rather than assuming additional stock is available.','/corporate-event-rentals/multiple-locations/','Plan concurrent campus deliveries'],
+ '/event-rentals/conferences/':['Map each room before choosing quantities','For breakout sessions, list the audience size, room layout and available furniture in each room. If facilitators require working surfaces or display stations, count those separately. Share the agenda and reset windows so your estimate matches the setup schedule.','/seating-calculator/','Check supporting seating requirements'],
+ '/corporate-event-rentals/recurring/':['Keep a simple visit-by-visit request','For a repeating office meeting, save the standard room layout and note the changes for each date. Prepare a list with the requested quantities, address and ready time for each visit, then confirm each date. Avoid relying on an earlier estimate when the delivery location changes.','/corporate-event-rentals/multiple-locations/','Compare multi-location planning'],
+ '/corporate-event-rentals/multiple-locations/':['Give each location its own checklist','Build an equipment list with one row per stop: address, event day, chairs, tables, ready time and pickup window. Have each branch verify its own existing furniture and venue access. One consolidated proposal can then separate the costs by location.','/corporate-event-rentals/recurring/','Plan repeat visits']
+};
+function contentOnly(route,[label,copy,href,linkText]){
+ const path=pagePath(route),old=readFileSync(path,'utf8');
+ assert(old.includes('href="'+root+route+'"'),route+' canonical missing');
+ assert(existsSync(pagePath(href)),route+' missing related guide');
+ assert(!old.includes('data-rental-content-guide'),route+' duplicate editorial content');
+ const para='<p data-rental-content-guide><strong>'+escape(label)+':</strong> '+escape(copy)+' <a href="'+href+'">'+escape(linkText)+'</a>.</p>';
+ let html;
+ if(route.startsWith('/party-rentals/')){
+  html=once(old,/<section class="article"[^>]*>\s*<div class="container article-body">\s*<h2>[\s\S]*?<\/h2>/,anchor=>anchor+'\n'+para,route+' article');
+ }else if(route.startsWith('/event-rentals/')&&['quinceanera','graduation','wedding','church-events'].includes(route.split('/')[2])){
+  html=once(old,/<h2(?:\s[^>]*)?>Setups We Build All the Time<\/h2>/,anchor=>anchor+'\n'+para,route+' event guide');
+ }else{
+  // Corporate service templates already contain a related guides section,
+  // so keep the addition within that section above its existing paragraph.
+  html=once(old,/<h2>Plan the rest of your event<\/h2>/,anchor=>anchor+'\n'+para,route+' buyer guide');
+ }
+ for(const regex of [/<title>[\s\S]*?<\/title>/g,/<meta[^>]*>/g,/<link[^>]*>/g,/<h1(?:\s[^>]*)?>[\s\S]*?<\/h1>/g,/<form\b[\s\S]*?<\/form>/g,/<script\b[^>]*>[\s\S]*?<\/script>/g,/<img\b[^>]*>/g]){
+  assert.deepEqual(exactTags(html,regex),exactTags(old,regex),route+' unintended change '+regex);
+ }
+ assert.equal(exactTags(html,/<p data-rental-content-guide>/g).length,1);
+ for(const href of [...old.matchAll(/\bhref="([^"]+)"/g)].map(m=>m[1]))assert(html.includes('href="'+href+'"'),route+' lost link');
+ writeFileSync(path,html);changed.push(root+route);
+}
 assert.equal(changed.length,10);
+for(const [route,block] of Object.entries(additional))contentOnly(route,block);
+assert.equal(changed.length,10+Object.keys(additional).length);
+
 const sitemapPath='out/sitemap.xml';
 let sitemap=readFileSync(sitemapPath,'utf8');
 const locs=s=>[...s.matchAll(/<loc>([^<]*)<\/loc>/g)].map(m=>m[1]);
