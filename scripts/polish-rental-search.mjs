@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync, writeFileSync, existsSync} from 'node:fs';
 
-const {rates,tentRates} = JSON.parse(readFileSync('pricing.json','utf8'));
+const {rates,tentRates,packages} = JSON.parse(readFileSync('pricing.json','utf8'));
 const money = n => {
   assert(Number.isFinite(n) && n >= 0, 'Missing or invalid rental rate');
   return '$' + n.toFixed(Number.isInteger(n) ? 0 : 2);
@@ -18,6 +18,14 @@ const date = '2027-01-01';
 // One-day examples use individual item rates, before delivery, setup of
 // furniture or optional discounts. No package, venue or stock guarantees.
 const subtotal=(tables,chairs,canopy=0)=>money(tables*rates.tables+chairs*rates.chairs+canopy);
+const dinnerBundle = packages.party60;
+function dallasComparison() {
+  const total = 10*rates.tables+48*rates.chairs;
+  // Only suggest the package when it meets the larger list and saves money.
+  if(dinnerBundle?.tables!==10 || dinnerBundle.chairs!==60 || dinnerBundle.price>=total) return '';
+  assert(readFileSync(pagePath('/quote/'),'utf8').includes('data-id="party60"'));
+  return '<p>Need all ten tables? <a href="/quote/?package=party60">Compare the Party for 60 package</a>. It includes 10 tables and 60 chairs for '+money(dinnerBundle.price)+' per day, saving '+money(total-dinnerBundle.price)+' on the equipment even if you only need 48 seats.</p>';
+}
 const cityPages = {
   denton: {
     city:'Denton', title:'Denton Table & Chair Rentals | Chairs '+chair,
@@ -46,7 +54,7 @@ const cityPages = {
     desc:'Rent folding chairs for '+chair+' and six-foot tables for '+table+' per day in Dallas. Compare a 48-person dinner setup, add a party tent and check your date.',
     intro:'Rent folding tables and chairs in Dallas for a backyard dinner, wedding or company party. Add a tent from '+tent+' with tent setup included.',
     question:'How much are tables and chairs for 48 people?',
-    example:'Eight six-foot tables seat 48 at six per table. With 48 chairs, that’s '+subtotal(8,48)+' for the day. A buffet table and a drink table bring it to '+subtotal(10,48)+'.',
+    example:'Eight six-foot tables seat 48 at six per table. With 48 chairs, that’s '+subtotal(8,48)+' for the day. Adding a buffet table and a drink table brings the individual rental total to '+subtotal(10,48)+'.',
     tip:'Keeping the buffet inside? Leave those two tables off the outdoor order if the kitchen counter can take their place.',
     local:'Planning a Dallas pavilion or venue delivery',
     detail:'For a gathering near White Rock Lake, check what your reservation allows and whether there are tables under the pavilion. A pavilion number or a marked drop-off point helps us find the right entrance.',
@@ -192,7 +200,7 @@ for(const [slug,data] of Object.entries(cityPages)) {
       return hero;
     },route+' city hero');
     return once(html,/<section class="article"[^>]*>[\s\S]*?<\/section>/,article=>{
-      const plan='<h2>'+escape(data.question)+'</h2>\n<p data-rental-search-plan>'+escape(data.example)+'</p>\n<p>'+escape(data.tip)+' <a href="'+data.link+'">'+escape(data.label)+'</a>.</p>';
+      const plan='<h2>'+escape(data.question)+'</h2>\n<p data-rental-search-plan>'+escape(data.example)+'</p>\n'+(slug==='dallas'?dallasComparison():'')+'<p>'+escape(data.tip)+' <a href="'+data.link+'">'+escape(data.label)+'</a>.</p>';
       const local='<h2>'+escape(data.local)+'</h2>\n<p>'+escape(data.detail)+'</p>';
       article=once(article,/<h2>Party Rentals Built for [^<]*<\/h2>/,()=>plan+'\n'+local,route+' article title');
       article=once(article,/<p>(?:Denton runs on UNT|Irving may be|Dallas hosts love|Our white resin folding chairs|Fort Worth yards run|Arlington hosts throw|Lake-day gatherings)[^<]*<\/p>/,()=>'',route+' local advice');
