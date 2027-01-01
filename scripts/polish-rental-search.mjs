@@ -30,7 +30,7 @@ const cityPages = {
   denton: {
     city:'Denton', title:'Denton Table & Chair Rentals | Chairs '+chair,
     desc:'Planning a Denton graduation party? Rent folding chairs for '+chair+' and six-foot tables for '+table+' per day. See a 24-guest example and check your date.',
-    intro:'Planning a graduation dinner or an open house in Denton? Start with the number of people who’ll sit down together.',
+    intro:'For a Denton graduation party, count guests seated at the same time.',
     question:'How much are tables and chairs for 24 graduation guests?',
     example:'At six guests per table, four dining tables and 24 chairs cost '+subtotal(4,24)+' for the day. Add a gift table and a buffet table for a total of '+subtotal(6,24)+'.',
     tip:'For a drop-in celebration, count the guests you expect at the busiest point. If relatives are coming straight from a UNT or TWU ceremony, plan for a group arriving together.',
@@ -41,7 +41,7 @@ const cityPages = {
   irving: {
     city:'Irving',title:'Irving Table & Chair Rentals | Tables From '+table,
     desc:'Rent tables from '+table+' and chairs for '+chair+' per day in Irving and Las Colinas. Compare office lunch seating, add a tent and request delivery pricing.',
-    intro:'Rent tables and chairs for an Irving party or a Las Colinas office lunch. Choose dining tables, serving tables and seats for each room.',
+    intro:'For an Irving party or a Las Colinas lunch, count seats by room.',
     question:'Can two lunch shifts share the same chairs?',
     example:'Two groups of 32 can use the same 32 chairs for '+subtotal(0,32)+' a day if the first group finishes before the next one sits down. If eight people stay through the changeover, 40 chairs cost '+subtotal(0,40)+'. Tables are extra.',
     tip:'Ask the caterer when the second buffet opens. That’s often when you’ll need the extra seats. Keep a table free for drinks if people will still be in line for food.',
@@ -74,7 +74,7 @@ const cityPages = {
   'fort-worth': {
     city:'Fort Worth',title:'Fort Worth Table & Chair Rentals | View Prices',
     desc:'See Fort Worth rental prices for six-foot tables, folding chairs and party tents. Compare trade show booth costs and request a quote for your date.',
-    intro:'Rent tables and chairs in Fort Worth for a trade show, graduation or family gathering. Price each booth or seating area separately.',
+    intro:'Rent tables and chairs in Fort Worth for trade shows, graduations and family parties.',
     question:'What does it cost to furnish ten exhibitor booths?',
     example:'One six-foot table and two chairs cost '+subtotal(1,2)+' a day per booth. Ten booths cost '+subtotal(10,20)+'. If a panel runs while the booths stay open, 12 audience chairs bring the total to '+subtotal(10,32)+'.',
     tip:'If the panel starts after the exhibit closes, ask whether the venue allows you to move the chairs and who will handle the reset.',
@@ -96,7 +96,7 @@ const cityPages = {
   'grand-prairie': {
     city:'Grand Prairie',title:'Grand Prairie Party Rentals | Tables & Chairs',
     desc:'Compare Grand Prairie table and chair rentals for parties and job fairs. See a sample booth budget, check your event date and ask for delivery pricing.',
-    intro:'Rent folding tables and chairs in Grand Prairie for a family party, community event or job fair. Count your guest seats and staffed tables separately.',
+    intro:'For a Grand Prairie party or job fair, count guest seats and staffed tables separately.',
     question:'How much for ten booths and a check-in desk?',
     example:'Allow one table and two chairs for each booth, plus the same for check-in. That’s 11 tables and 22 chairs, or '+subtotal(11,22)+' for the day. If three employers bring their own tables, eight tables and 22 chairs cost '+subtotal(8,22)+'.',
     tip:'Ask exhibitors about tables and chairs separately. Someone bringing a display table may still need a seat for each person working the booth.',
@@ -216,7 +216,7 @@ update(tentRoute,{
   title:'DFW Tent Rentals From '+tent+' | Setup Included',
   desc:'Compare 10x20, 20x20 and 20x40 party tent rentals in Dallas–Fort Worth from '+tent+' to '+tentMax+'. Tent setup is included. Delivery is quoted separately.'
 },html=>{
-  const intro='Rent a party tent in Dallas–Fort Worth from '+tent+' with tent setup included. Compare sizes for a buffet, seated dinner or company event. Delivery and optional furniture setup are extra.';
+  const intro='Compare tents for a buffet, dinner or company event. Delivery and optional furniture setup are extra.';
   html=once(html,/<h1>Party Tent Rentals in Dallas–Fort Worth<\/h1>\s*<p>[\s\S]*?<\/p>/,()=>'<h1>Party Tent Rentals in Dallas–Fort Worth</h1><p>'+escape(intro)+'</p>',tentRoute+' hero intro');
   const example='Covering a buffet? A 10 × 20 ft tent and two six-foot tables cost '+subtotal(2,0,tentRates['10x20'])+' for the day. A 20 × 20 ft tent with the same tables costs '+subtotal(2,0,tentRates['20x20'])+' and adds 200 square feet. Consider the larger size if the serving line also needs shade.';
   const paragraph='<p class="tent-deck" data-rental-search-plan>'+escape(example)+' <a class="text-link" href="/blog/how-to-measure-backyard-for-party-tent/">Measure your outdoor space</a>.</p>';
