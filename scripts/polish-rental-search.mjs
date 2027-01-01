@@ -23,14 +23,14 @@ const cityPages = {
     link:'/event-rentals/universities/', label:'University and graduation event rentals'
   },
   irving: {
-    city:'Irving', title:'Irving Table & Chair Rentals | Delivery & Setup',
-    desc:'Rent tables and chairs in Irving and Las Colinas. Tables '+table+'/day, chairs '+chair+'/day. Compare company event and party options; request delivery and setup.',
+    city:'Irving', title:'Irving Table & Chair Rentals | Tents & Delivery',
+    desc:'Rent tables and chairs in Irving and Las Colinas. Tables '+table+'/day, chairs '+chair+'/day. Compare tent and company event options; request delivery and setup.',
     intro:'Rent tables and chairs in Irving and Las Colinas for employee lunches, meetings and private events.',
     plan:'For an office lunch, count seated guests per shift and any chairs needed in the break room or training room. Share the loading entrance and available setup window when requesting delivery.',
     link:'/corporate-event-rentals/', label:'Company event rental proposals'
   },
   dallas: {
-    city:'Dallas', title:'Dallas Table & Chair Rentals | See Prices Online',
+    city:'Dallas', title:'Dallas Table & Chair Rentals | Prices & Tents',
     desc:'Rent folding tables, chairs and party tents in Dallas. Tables '+table+'/day, chairs '+chair+'/day, tents from '+tent+' with setup. See rental prices and check your date.',
     intro:'Rent tables and chairs in Dallas for company parties, weddings, graduations and other celebrations.',
     plan:'For a Dallas venue dinner, count the dining seats separately from the check-in, catering and awards tables. Tell us the delivery address, loading access and when the room must be ready.',
@@ -44,7 +44,7 @@ const cityPages = {
     link:'/corporate-event-rentals/', label:'Corporate and catering event rentals'
   },
   'fort-worth': {
-    city:'Fort Worth', title:'Fort Worth Table & Chair Rentals | Event Packages',
+    city:'Fort Worth', title:'Fort Worth Table & Chair Rentals | Tents & Packages',
     desc:'Rent tables, folding chairs and tents in Fort Worth for trade shows, graduations and company events. Tables '+table+'/day, chairs '+chair+'/day. Request a quote.',
     intro:'Rent tables and chairs in Fort Worth for event booths, company functions and graduation celebrations.',
     plan:'For exhibitor booths, begin with each booth’s furniture count. For theater seating, count chairs separately and reserve tables for registration, sponsors and refreshments.',
@@ -58,14 +58,14 @@ const cityPages = {
     link:'/event-rentals/', label:'Rental options by event type'
   },
   garland: {
-    city:'Garland', title:'Garland Table & Chair Rentals | Prices & Delivery',
-    desc:'Rent six-foot tables and folding chairs in Garland, TX. Tables '+table+'/day and chairs '+chair+'/day. Compare packages, check your date and request delivery.',
+    city:'Garland', title:'Garland Table & Chair Rentals | Tents & Delivery',
+    desc:'Rent six-foot tables and folding chairs in Garland, TX. Tables '+table+'/day and chairs '+chair+'/day. Compare packages and tents, check your date and request delivery.',
     intro:'Rent tables and chairs in Garland for community gatherings, church events and celebrations.',
     plan:'If you are setting up a fellowship meal, separate dining seating from serving stations. Tell us whether the equipment will be in a hall, yard or covered pavilion.',
     link:'/event-rentals/church-events/', label:'Church and community event rentals'
   },
   mesquite: {
-    city:'Mesquite', title:'Table & Chair Rentals in Mesquite, TX | Pricing',
+    city:'Mesquite', title:'Table & Chair Rentals in Mesquite, TX | Tents & Prices',
     desc:'Rent tables for '+table+'/day and folding chairs for '+chair+'/day in Mesquite. Compare party packages and tents; check your event date and get a delivery quote.',
     intro:'Rent tables and chairs in Mesquite for employee dinners, cookouts, graduations and family events.',
     plan:'For a cookout, allow a separate surface for serving food and group seating around it. For a staff dinner, tell us if collection must take place that evening or the next morning.',
