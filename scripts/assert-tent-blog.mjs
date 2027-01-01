@@ -134,11 +134,27 @@ for(const key of ['cost','shower'])assert(read(routes[key]+'index.html').include
 checkPlan('lunch',undefined,'3');
 for(const query of ['','?plan=constructor','?plan=__proto__','?plan=graduation'])checkPlan('reunion',query);
 checkPlan('wedding',undefined,'2');
+// These city pages lead with furniture. Keep tent discovery, setup
+// pricing and city-specific links under test even when the title changes.
+const displayPrice = n => '$'+(Number.isInteger(n) ? n : n.toFixed(2));
+const furnitureTitles = {
+  '/party-rentals/dallas/':'Dallas Table &amp; Chair Rentals | Chairs '+displayPrice(rates.chairs),
+  '/party-rentals/irving/':'Irving Table &amp; Chair Rentals | Tables From '+displayPrice(rates.tables),
+  '/party-rentals/fort-worth/':'Fort Worth Table &amp; Chair Rentals | View Prices',
+  '/party-rentals/arlington/':'Arlington Party Rentals | Chairs '+displayPrice(rates.chairs)+', Tables '+displayPrice(rates.tables)
+};
 const checkSearch=path=>{
   const html=read(path+'index.html');
   const title=html.match(/<title>(.*?)<\/title>/)[1];
   const desc=html.match(/<meta name="description" content="(.*?)"/)[1];
-  assert(/tent/i.test(title) && /tent/i.test(desc),path);
+  assert(/tent/i.test(desc),path+' missing tent description');
+  if (Object.hasOwn(furnitureTitles,path)) {
+    assert.equal(title,furnitureTitles[path],path+' furniture title');
+    assert(html.includes('from $'+tentRates['10x20']+' with tent setup included. Delivery is extra.'),path+' tent terms');
+    assert(html.includes('href="/tent-rentals/"'),path+' tent hub');
+  } else {
+    assert(/tent/i.test(title),path+' missing tent title');
+  }
   for(const tag of ['og','twitter']) {
     assert(html.includes(tag+':title" content="'+title+'"') && html.includes(tag+':description" content="'+desc+'"'),path);
   }
